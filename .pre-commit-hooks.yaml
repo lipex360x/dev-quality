@@ -1,16 +1,16 @@
 - id: check-abbrev
   name: Check abbreviations
-  description: Detects banned abbreviations in Python and Bash files
+  description: Detects banned abbreviations in Python, Bash, TypeScript and JavaScript files
   entry: check-abbrev
   language: python
-  types_or: [python, shell]
+  types_or: [python, shell, ts, tsx, javascript, jsx]
 
 - id: check-comments
   name: Check comments
-  description: Blocks inline and block comments in Python and Bash source files
+  description: Blocks inline and block comments in Python, Bash, TypeScript and JavaScript files
   entry: check-comments
   language: python
-  types_or: [python, shell]
+  types_or: [python, shell, ts, tsx, javascript, jsx]
 
 - id: check-complexity
   name: Check Bash complexity
@@ -21,24 +21,24 @@
 
 - id: check-noqa
   name: Check inline suppressions
-  description: Rejects inline # noqa and # nosec annotations — use per-file-ignores in pyproject.toml instead
+  description: Rejects inline suppressions (# noqa, # nosec, eslint-disable, @ts-ignore, @ts-nocheck) — use per-file config instead
   entry: check-noqa
   language: python
-  types: [python]
+  types_or: [python, ts, tsx, javascript, jsx]
 
 - id: check-repeated
   name: Check repeated lines
   description: Flags non-trivial lines repeated too many times within a single file
   entry: check-repeated
   language: python
-  types_or: [python, shell]
+  types_or: [python, shell, ts, tsx, javascript, jsx]
 
 - id: check-size
   name: Check file and function size
   description: Flags files and functions that exceed line-length limits
   entry: check-size
   language: python
-  types_or: [python, shell]
+  types_or: [python, shell, ts, tsx, javascript, jsx]
 
 - id: check-bash-tests
   name: Check Bash test coverage
@@ -58,8 +58,46 @@
 
 - id: check-all
   name: Run all quality checks
-  description: Runs all checkers, ruff, mypy, shellcheck, and more. Reads .dev-quality.yaml if present.
+  description: Runs all checkers, ruff, mypy, shellcheck, the Node tools, and more. Reads .dev-quality.yaml if present.
   entry: check-all
   language: python
   pass_filenames: false
-  types_or: [python, shell]
+  types_or: [python, shell, ts, tsx, javascript, jsx]
+
+- id: tsc
+  name: TypeScript type check
+  description: Runs tsc --noEmit from the project's node_modules
+  entry: node_modules/.bin/tsc --noEmit
+  language: system
+  pass_filenames: false
+  types_or: [ts, tsx]
+
+- id: eslint
+  name: ESLint
+  description: Runs eslint from the project's node_modules with the project's eslint.config
+  entry: node_modules/.bin/eslint
+  language: system
+  types_or: [ts, tsx, javascript, jsx]
+
+- id: prettier
+  name: Prettier check
+  description: Runs prettier --check from the project's node_modules
+  entry: node_modules/.bin/prettier --check
+  language: system
+  types_or: [ts, tsx, javascript, jsx]
+
+- id: knip
+  name: Knip dead code
+  description: Runs knip from the project's node_modules to find unused files, exports and dependencies
+  entry: node_modules/.bin/knip --no-progress
+  language: system
+  pass_filenames: false
+  types_or: [ts, tsx, javascript, jsx]
+
+- id: jscpd
+  name: Duplicate code
+  description: Runs jscpd from the project's node_modules on Python, Bash, TypeScript and JavaScript files
+  entry: node_modules/.bin/jscpd --exit-code 1 --reporters console --ignore **/node_modules/**,**/.next/**,**/dist/**,**/build/**,**/coverage/** .
+  language: system
+  pass_filenames: false
+  types_or: [python, shell, ts, tsx, javascript, jsx]
