@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.16.0] - 2026-12-12
+
+### Added
+- TypeScript stack (#2). The custom checkers read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files with a stdlib lexer (`ts_source`) that ignores comment markers inside strings, template literals and regex literals. No Node needed for them.
+  - `check-abbrev`: `const`/`let`/`var` names (destructuring included), function and method names, parameters, arrow function parameters and `catch` bindings.
+  - `check-comments`: `//` and `/* */` comments. Allowed: shebang, triple-slash directives, `@ts-check`/`@ts-expect-error`/`@ts-ignore`/`@ts-nocheck`, ESLint directives and one-line `/** @type {...} */`.
+  - `check-noqa`: flags `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description.
+  - `check-size`: file limit and named function limit. `*.test.*`, `*.spec.*` and `__tests__/` use `max_test_file_lines`.
+  - `check-repeated`: the Python value-assignment rule. A TypeScript line must declare (`const`, `let`, `var`) or end with `;`, so JSX attributes are never flagged.
+- `check-all`: runs `tsc`, `eslint`, `prettier`, `knip` and `jscpd` from `node_modules/.bin/` of the target project when it has TypeScript files. The project root is the working directory. `eslint` caches in the dev-quality cache directory; `--no-cache` disables it.
+- `check-all`: `jscpd` replaces `check-duplicate` when the project has TypeScript files and covers Python, Bash and TypeScript in one pass. `min_duplicate_lines` applies to both.
+- `check-all`: a Node tool that is not installed shows `SKIP   not installed` in the summary; `tsc` without `tsconfig.json` shows `SKIP   no tsconfig.json`.
+- `skip` accepts `tsc`, `eslint`, `prettier`, `knip` and `jscpd`.
+- Pre-commit hooks `tsc`, `eslint`, `prettier`, `knip` and `jscpd` (`language: system`, run the project's own binaries).
+- `stacks/typescript/README.md` and `skill/typescript.md`.
+
+### Changed
+- `check-abbrev`, `check-comments`, `check-size`, `check-repeated` and `check-all` hooks accept `ts`, `tsx`, `javascript` and `jsx` files. `check-noqa` accepts `python` plus those types.
+- The fallback file scan outside a git repo also skips `.next/`, `dist/`, `build/` and `coverage/`.
+- Test file detection in `check-size` and `check-all` also matches `*.test.*`, `*.spec.*` and `__tests__/`.
+
+---
+
 ## [v0.15.3] — 2026-05-04
 
 ### Added

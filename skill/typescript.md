@@ -1,0 +1,111 @@
+# dev-quality: TypeScript rules
+
+Applies to `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files. General rules (TDD, abbreviations, comments, size limits) are in `./SKILL.md`.
+
+---
+
+## Tools run by `check-all`
+
+When the project has TypeScript or JavaScript files, `check-all` runs these tools from `node_modules/.bin/` of the project:
+
+| Tool | What it checks |
+|------|----------------|
+| `tsc --noEmit` | Type errors (needs `tsconfig.json`) |
+| `eslint` | Lint rules from the project's `eslint.config` |
+| `prettier --check` | Formatting |
+| `knip` | Unused files, exports and dependencies |
+| `jscpd` | Duplicate code in Python, Bash, TypeScript and JavaScript (replaces `check-duplicate`) |
+
+A tool missing from `node_modules/.bin/` shows `SKIP   not installed` in the summary. Install the project dependencies before trusting a clean result.
+
+---
+
+## Abbreviations in TypeScript
+
+`check-abbrev` reads these declarations:
+
+- `const`, `let` and `var` names, including destructured names (`const { body: request } = response`)
+- function and method names
+- parameters, including arrow function parameters (`items.map((item) => ...)`)
+- `catch (error)` bindings
+
+Callback parameters are not exempt:
+
+```ts
+items.sort((first, second) => first.position - second.position);   // correct
+items.sort((a, b) => a.position - b.position);                       // ABBREV
+```
+
+When a framework imposes a name, such as `params` in a Next.js page, rename it in the destructuring (`{ params: routeParameters }`) or add it to `abbrev_allowlist` in `.dev-quality.yaml`.
+
+---
+
+## Comment exceptions (TypeScript)
+
+In addition to shebangs, these are the only allowed comments:
+
+| Allowed | Example |
+|---------|---------|
+| Triple-slash directives | `/// <reference types="next" />` |
+| TypeScript directives | `// @ts-check`, `// @ts-expect-error <description>` |
+| ESLint directives | `// eslint-disable-next-line`, `/* eslint-enable */` |
+| One-line JSDoc type | `/** @type {import('next').NextConfig} */` |
+
+Comment markers inside strings, template literals and regex literals are not comments.
+
+---
+
+## Inline suppressions
+
+`check-noqa` rejects:
+
+- `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line`
+- `@ts-ignore`, `@ts-nocheck`
+- `@ts-expect-error` without a description
+
+Put legitimate exceptions in the per-file config of `eslint.config`. When a type error cannot be fixed, use `@ts-expect-error` with a description of the reason:
+
+```ts
+// @ts-expect-error vendor types miss the two-argument overload
+render(element, options);
+```
+
+---
+
+## Function size
+
+`check-size` measures named functions: declarations, methods, and arrow functions or function expressions assigned to a variable or property. Anonymous callbacks are not measured.
+
+Test files are `*.test.*`, `*.spec.*` and files under `__tests__/`. They use `max_test_file_lines`.
+
+---
+
+## Repeated lines
+
+A TypeScript line counts as a value-derivation assignment when it declares (`const`, `let`, `var`) or ends with `;`. Primitive literals (`true`, `false`, `null`, `undefined`, numbers), function calls, template literals and container literals are skipped, as in Python.
+
+---
+
+## TypeScript config keys (`.dev-quality.yaml`)
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `min_duplicate_lines` | `6` | Minimum lines for `jscpd` to report a clone |
+
+Skip names: `tsc`, `eslint`, `prettier`, `knip`, `jscpd`.
+
+---
+
+## Test coverage
+
+`check-all` does not run tests. Set the coverage threshold in the test runner config (for example Vitest `coverage.thresholds`) and run the tests in a local pre-commit hook.
+
+---
+
+## TypeScript self-audit
+
+In addition to the Core self-audit (`SKILL.md`):
+
+5. No `eslint-disable`, `@ts-ignore` or `@ts-nocheck`; every `@ts-expect-error` has a description.
+6. Callback and `catch` parameters use full names.
+7. `tsc`, `eslint`, `prettier`, `knip` and `jscpd` pass, and none of them shows `SKIP`.
