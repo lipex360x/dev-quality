@@ -103,7 +103,8 @@ def _load_config(root: Path) -> dict[str, object]:
 
 
 def _run(command: list[str], extra_env: dict[str, str] | None = None, cwd: Path | None = None) -> tuple[int, str]:
-    run_env = {**os.environ, **extra_env} if extra_env else None
+    search_path = os.pathsep.join([str(Path(sys.executable).parent), os.environ.get("PATH", os.defpath)])
+    run_env = {**os.environ, "PATH": search_path, **(extra_env or {})}
     result = subprocess.run(command, capture_output=True, text=True, env=run_env, cwd=cwd)
     combined = (result.stdout + result.stderr).strip()
     return result.returncode, combined

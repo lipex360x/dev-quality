@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.16.1] - 2026-12-12
+
+### Fixed
+- `check-all`: no longer stops with `FileNotFoundError: 'ruff'` when dev-quality is installed with `uv tool install` (#8). It now looks for `ruff`, `mypy`, `vulture`, `bandit`, `pylint`, `shellcheck` and the custom checkers first in the folder of the running Python interpreter, then in `PATH`. `uvx` and pre-commit runs give the same result as before.
+
+---
+
 ## [v0.16.0] - 2026-12-12
 
 ### Added
