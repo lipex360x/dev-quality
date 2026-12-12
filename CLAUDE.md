@@ -131,6 +131,14 @@ Never use manual `git tag` / `git push` / `gh release create` — always use the
 3. `README.md` → update any user-facing sections affected by the change (new commands, new config keys, updated defaults, new workflows, new languages). README must always reflect the current behavior — never leave it out of sync.
 4. Commit
 5. `uv run release.py --release` → reads version from CHANGELOG, updates `pyproject.toml` + README badge, commits those, creates tag, pushes, creates GitHub Release
+6. Update the installed skill from the published tag, then commit and push it in `.brain`:
+   ```bash
+   uvx --from git+https://github.com/lipex360x/dev-quality@vX.Y.Z install-skill
+   git -C ~/www/claude/.brain add skills/dev-quality
+   git -C ~/www/claude/.brain commit -m "docs(dev-quality): sync skill with dev-quality vX.Y.Z"
+   git -C ~/www/claude/.brain push https://github.com/lipex360x/claude-brain.git HEAD
+   ```
+   `install-skill` uses the path saved in `~/.config/dev-quality/skill_path` (`~/www/claude/.brain/skills`). `~/.claude/skills/dev-quality` is a symlink to that folder, so the loaded skill only changes after this step. Push `.brain` over HTTPS: the SSH key on this machine authenticates as another GitHub account. Stage only `skills/dev-quality`, never unrelated changes in `.brain`.
 
 **The skill is consumed by multiple AI assistants — not just Claude.** The `install-skill` command exists precisely because users install it into whatever skills directory their tool uses (Claude Code, Cursor, Continue, custom). Therefore:
 - `SKILL.md` frontmatter must use only portable fields (`name`, `description`) — no `allowed-tools`, `user-invocable`, or other Claude-specific keys
