@@ -197,6 +197,21 @@ From this point on, every `git commit` runs all checkers automatically. If a che
 > ```
 > This updates the `rev` in `.pre-commit-config.yaml` to the newest tag.
 
+**Node project in a subfolder**
+
+pre-commit runs every hook from the repository root. When the Node project is in a subfolder, such as `web/`, pass the folder to `check-all`:
+
+```yaml
+repos:
+  - repo: https://github.com/lipex360x/dev-quality
+    rev: v0.17.1
+    hooks:
+      - id: check-all
+        args: [web]
+```
+
+`check-all` then reads `.dev-quality.yaml` from `web/`, not from the repository root. Files outside `web/` are not checked. See the [full setup](stacks/typescript/README.md#5-node-project-in-a-subfolder).
+
 <div align="right"><a href="#dev-quality">↑ Back to top</a></div>
 
 ---
@@ -496,6 +511,8 @@ repos:
 > [!NOTE]
 > The TypeScript hooks use `language: system`, so they run the versions and configs
 > installed in the project. Run `npm install` before `pre-commit run`.
+> They need the Node project at the repository root. When it is in a subfolder, use
+> [`check-all` with `args`](stacks/typescript/README.md#5-node-project-in-a-subfolder).
 
 <div align="right"><a href="#dev-quality">↑ Back to top</a></div>
 
