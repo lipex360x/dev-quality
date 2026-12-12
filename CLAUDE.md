@@ -65,7 +65,7 @@ programmatically.
 |---|---|---|
 | Python | in progress | check_abbrev, check_comments, check_complexity, check_size, check_bash_tests, check_bash_logs |
 | Bash | in progress | check_abbrev, check_comments, check_complexity, check_size, check_bash_tests, check_bash_logs, shellcheck |
-| TypeScript | in progress | check_abbrev, check_comments, check_noqa, check_size, check_repeated, tsc, eslint, prettier, knip, jscpd |
+| TypeScript | in progress | check_abbrev, check_comments, check_noqa, check_size, check_repeated, oxlint, oxfmt, knip, jscpd |
 
 ---
 

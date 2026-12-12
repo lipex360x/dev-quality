@@ -2,6 +2,8 @@
 
 Quality pipeline for TypeScript and JavaScript projects (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`).
 
+The Node toolchain is [Oxc](https://oxc.rs): `oxlint` for linting and type checking, `oxfmt` for formatting. One linter run covers what ESLint, typescript-eslint and `tsc --noEmit` did before.
+
 ---
 
 ## Tools
@@ -10,12 +12,11 @@ Quality pipeline for TypeScript and JavaScript projects (`.ts`, `.tsx`, `.js`, `
 |---|---|---|
 | `check-abbrev` | Banned abbreviations in variable, function, method, parameter and `catch` names | dev-quality (Python) |
 | `check-comments` | `//` and `/* */` comments, except the allowed directives (see below) | dev-quality (Python) |
-| `check-noqa` | Inline suppressions: `eslint-disable*`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a description | dev-quality (Python) |
+| `check-noqa` | Inline suppressions: `eslint-disable*`, `oxlint-disable*`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a description | dev-quality (Python) |
 | `check-repeated` | The same value-derivation assignment repeated in a file | dev-quality (Python) |
 | `check-size` | File and named function line limits | dev-quality (Python) |
-| `tsc` | Type checking (`tsc --noEmit -p .`) | `node_modules/.bin/` |
-| `eslint` | Linting with the project's own `eslint.config` | `node_modules/.bin/` |
-| `prettier` | Formatting (`prettier --check`) | `node_modules/.bin/` |
+| `oxlint` | Lint rules, type-aware rules and TypeScript compiler errors (`--type-aware --type-check`) | `node_modules/.bin/` |
+| `oxfmt` | Formatting of the whole project: TS, JS, CSS, JSON, Markdown (`oxfmt --check`) | `node_modules/.bin/` |
 | `knip` | Unused files, exports and dependencies | `node_modules/.bin/` |
 | `jscpd` | Duplicate code in Python, Bash, TypeScript and JavaScript in one pass | `node_modules/.bin/` |
 
@@ -31,22 +32,45 @@ Quality pipeline for TypeScript and JavaScript projects (`.ts`, `.tsx`, `.js`, `
 ### 1. Install the Node tools in the project
 
 ```bash
-npm install --save-dev typescript eslint prettier knip jscpd
+npm install --save-dev oxlint oxlint-tsgolint oxfmt knip jscpd
 ```
 
-Add the ESLint presets your project needs (for example `typescript-eslint`) and create
-`eslint.config.mjs`. Framework presets (React, Next.js) are owned by each project.
-`jscpd` 5.x is the tested version.
+`oxlint-tsgolint` runs the type-aware rules and the type check. It needs a
+`tsconfig.json`. Without `tsconfig.json`, `check-all` runs `oxlint` without
+`--type-aware --type-check`. With `tsconfig.json` and without `oxlint-tsgolint`,
+`oxlint` fails with `Failed to find type-aware linter executable`.
 
-### 2. Tell knip that prettier and jscpd are used
+Create the configs:
+
+```bash
+npx oxlint --init
+npx oxfmt --init
+```
+
+`.oxlintrc.json` holds the rules, plugins (`react`, `nextjs`, `vitest`, ...) and
+per-folder `overrides`. Framework rules are owned by each project.
+
+Coming from other tools:
+
+| From | Command |
+|---|---|
+| Prettier config | `npx oxfmt --migrate=prettier` |
+| Biome config (formatter) | `npx oxfmt --migrate=biome` |
+| ESLint config | `npx @oxlint/migrate` |
+
+Tested with oxlint 1.97, oxfmt 0.82, TypeScript 7.0 and jscpd 5.4.
+
+### 2. Tell knip that the tools are used
 
 knip only sees a dependency as used when something in the project calls it. The tools
-that only `check-all` calls show up as unused devDependencies. Declare them as npm scripts:
+that only `check-all` calls show up as unused devDependencies. Declare them as npm
+scripts. knip then also accepts `oxlint-tsgolint`, which `oxlint --type-aware` loads:
 
 ```json
 {
   "scripts": {
-    "format": "prettier --write .",
+    "lint": "oxlint --type-aware --type-check",
+    "format": "oxfmt",
     "duplicates": "jscpd ."
   }
 }
@@ -59,22 +83,21 @@ uvx --from git+https://github.com/lipex360x/dev-quality check-all .
 ```
 
 `check-all` detects the stack from the file extensions. When the project has TypeScript
-or JavaScript files, it runs `tsc`, `eslint`, `prettier`, `knip` and `jscpd`. `jscpd`
-replaces `check-duplicate`, which is Python only. A project without TypeScript files
-behaves exactly as before.
+or JavaScript files, it runs `oxlint`, `oxfmt`, `knip` and `jscpd`. `jscpd` replaces
+`check-duplicate`, which is Python only. A project without TypeScript files behaves
+exactly as before.
 
 A tool that is not installed in `node_modules/.bin/` is not run. The summary shows it,
 so a project without installed dependencies does not look clean:
 
 ```
- tsc                PASS
- eslint             PASS
- prettier           PASS
+ oxlint             PASS
+ oxfmt              PASS
  knip               SKIP   not installed
  jscpd              SKIP   not installed
 ```
 
-`tsc` also shows `SKIP   no tsconfig.json` when the project has no `tsconfig.json`.
+`oxlint` and `oxfmt` write no cache files, so `--no-cache` changes nothing for them.
 
 ### 4. Add pre-commit hooks
 
@@ -87,7 +110,7 @@ repos:
 ```
 
 Or pick individual hooks. The Node hooks use `language: system` and run
-`node_modules/.bin/<tool>`, so they use the project's own versions, configs and plugins.
+`node_modules/.bin/<tool>`, so they use the project's own versions and configs.
 Run `npm install` before `pre-commit run`.
 
 ```yaml
@@ -100,12 +123,15 @@ repos:
       - id: check-noqa
       - id: check-size
       - id: check-repeated
-      - id: tsc
-      - id: eslint
-      - id: prettier
+      - id: oxlint
+      - id: oxfmt
       - id: knip
       - id: jscpd
 ```
+
+The `oxlint` hook always runs with `--type-aware --type-check`, so it needs
+`tsconfig.json` and `oxlint-tsgolint`. A JavaScript-only project uses `check-all`
+instead.
 
 ### 5. Skip tools
 
@@ -117,8 +143,8 @@ skip:
   - jscpd
 ```
 
-Valid TypeScript names: `tsc`, `eslint`, `prettier`, `knip`, `jscpd`, plus the shared
-checkers (`check-abbrev`, `check-comments`, `check-noqa`, `check-repeated`, `check-size`).
+Valid TypeScript names: `oxlint`, `oxfmt`, `knip`, `jscpd`, plus the shared checkers
+(`check-abbrev`, `check-comments`, `check-noqa`, `check-repeated`, `check-size`).
 
 ---
 
@@ -164,13 +190,13 @@ repos:
 | Shebang | `#!/usr/bin/env node` |
 | Triple-slash directives | `/// <reference types="next" />` |
 | TypeScript directives | `// @ts-check`, `// @ts-expect-error <description>` |
-| ESLint directives | `// eslint-disable-next-line`, `/* eslint-enable */` |
+| Lint directives | `// oxlint-disable-next-line`, `/* eslint-enable */` |
 | One-line JSDoc type | `/** @type {import('next').NextConfig} */` |
 
-Suppression directives (`eslint-disable*`, `@ts-ignore`, `@ts-nocheck`) pass
-`check-comments` but fail `check-noqa`, so each one is reported once, by the
-suppressions checker. Put legitimate exceptions in the per-file config of
-`eslint.config`.
+Suppression directives (`oxlint-disable*`, `eslint-disable*`, `@ts-ignore`,
+`@ts-nocheck`) pass `check-comments` but fail `check-noqa`, so each one is reported
+once, by the suppressions checker. Put legitimate exceptions in the `overrides` of
+`.oxlintrc.json`.
 
 ### Inline suppressions
 

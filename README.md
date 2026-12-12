@@ -37,10 +37,10 @@ The custom checkers also read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` fi
 | Hook | What it validates |
 |---|---|
 | `check-abbrev` | Banned abbreviations (`buf`, `cfg`, `ref`, `tmp`, etc.) |
-| `check-comments` | Inline and block comments (except shebangs, `# shellcheck`, `# noqa`, `# type: ignore`, PEP 723 blocks, and TypeScript directives such as `/// <reference />`, `// @ts-check` and `// eslint-disable-next-line`) |
+| `check-comments` | Inline and block comments (except shebangs, `# shellcheck`, `# noqa`, `# type: ignore`, PEP 723 blocks, and TypeScript directives such as `/// <reference />`, `// @ts-check` and `// oxlint-disable-next-line`) |
 | `check-repeated` | Same value-derivation assignment (`name = pure_expr`) repeated more than `max_line_repetitions` times in a file (e.g., `gitignore = project / ".gitignore"` × 3). Skips function calls, subscripts, container literals, annotated assignments, and primitive literal RHS (`flag = False`, `count = 0`) to keep noise low |
 | `check-size` | Files over 800 lines or functions over 80 lines |
-| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Use per-file config (`pyproject.toml`, `eslint.config`) instead |
+| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Use per-file config (`pyproject.toml`, `.oxlintrc.json`) instead |
 
 ### Python
 
@@ -70,9 +70,8 @@ These tools run from `node_modules/.bin/` of the target project. dev-quality doe
 
 | Hook | What it validates |
 |---|---|
-| `tsc` | Type checking (`tsc --noEmit`), when `tsconfig.json` exists |
-| `eslint` | Linting with the project's own `eslint.config` |
-| `prettier` | Formatting (`prettier --check`) |
+| `oxlint` | Linting, type-aware rules and TypeScript compiler errors (`--type-aware --type-check` when `tsconfig.json` exists) |
+| `oxfmt` | Formatting of the whole project: TS, JS, CSS, JSON, Markdown (`oxfmt --check`) |
 | `knip` | Unused files, exports and dependencies |
 | `jscpd` | Duplicate code in Python, Bash and TypeScript in one pass. Replaces `check-duplicate` when the project has TypeScript files |
 
@@ -88,7 +87,7 @@ These tools run from `node_modules/.bin/` of the target project. dev-quality doe
 > No system install of shellcheck is needed — `shellcheck-py` bundles the binary and is installed automatically.
 
 > [!NOTE]
-> TypeScript projects install `typescript`, `eslint`, `prettier`, `knip` and `jscpd` as devDependencies. The custom checkers do not need Node.
+> TypeScript projects install `oxlint`, `oxlint-tsgolint`, `oxfmt`, `knip` and `jscpd` as devDependencies. The custom checkers do not need Node.
 
 ---
 
@@ -113,7 +112,7 @@ uvx --from git+https://github.com/lipex360x/dev-quality check-all --no-cache .
 `uvx` fetches the package into a temporary environment, runs the command, and discards it. Useful for auditing a project before setting up pre-commit, or in CI without prior setup.
 
 > [!NOTE]
-> No cache directories (`.mypy_cache/`, `.ruff_cache/`, `.eslintcache`) are ever created in the target
+> No cache directories (`.mypy_cache/`, `.ruff_cache/`) are ever created in the target
 > project. By default, caches go to the system temp directory (`/tmp/dev-quality/`).
 > Pass `--no-cache` to disable caching entirely.
 
@@ -430,7 +429,7 @@ Create a `.dev-quality.yaml` at the project root to customize `check-all` behavi
 
 | Key | Default | Description |
 |---|---|---|
-| `skip` | `[]` | Checkers to disable. Valid values: `check-abbrev`, `check-comments`, `check-noqa`, `check-repeated`, `check-size`, `check-complexity`, `check-bash-tests`, `check-bash-logs`, `ruff`, `mypy`, `vulture`, `bandit`, `pylint`, `check-duplicate`, `shellcheck`, `semgrep`, `tsc`, `eslint`, `prettier`, `knip`, `jscpd` |
+| `skip` | `[]` | Checkers to disable. Valid values: `check-abbrev`, `check-comments`, `check-noqa`, `check-repeated`, `check-size`, `check-complexity`, `check-bash-tests`, `check-bash-logs`, `ruff`, `mypy`, `vulture`, `bandit`, `pylint`, `check-duplicate`, `shellcheck`, `semgrep`, `oxlint`, `oxfmt`, `knip`, `jscpd` |
 | `line_length` | `120` | Maximum line length passed to ruff |
 | `max_complexity` | `6` | Maximum cyclomatic complexity for Bash functions |
 | `max_file_lines` | `800` | Maximum number of lines per file |
@@ -482,9 +481,8 @@ repos:
       - id: check-bash-logs
       - id: check-repeated
       # TypeScript: run node_modules/.bin/<tool> of the project
-      - id: tsc
-      - id: eslint
-      - id: prettier
+      - id: oxlint
+      - id: oxfmt
       - id: knip
       - id: jscpd
 ```
@@ -494,7 +492,7 @@ repos:
 > Use `check-all` to run the full suite.
 
 > [!NOTE]
-> The TypeScript hooks use `language: system`, so they run the versions, configs and plugins
+> The TypeScript hooks use `language: system`, so they run the versions and configs
 > installed in the project. Run `npm install` before `pre-commit run`.
 
 <div align="right"><a href="#dev-quality">↑ Back to top</a></div>

@@ -9,15 +9,18 @@ All notable changes to this project will be documented in this file.
 ### Added
 - TypeScript stack (#2). The custom checkers read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files with a stdlib lexer (`ts_source`) that ignores comment markers inside strings, template literals and regex literals. No Node needed for them.
   - `check-abbrev`: `const`/`let`/`var` names (destructuring included), function and method names, parameters, arrow function parameters and `catch` bindings.
-  - `check-comments`: `//` and `/* */` comments. Allowed: shebang, triple-slash directives, `@ts-check`/`@ts-expect-error`/`@ts-ignore`/`@ts-nocheck`, ESLint directives and one-line `/** @type {...} */`.
-  - `check-noqa`: flags `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description.
+  - `check-comments`: `//` and `/* */` comments. Allowed: shebang, triple-slash directives, `@ts-check`/`@ts-expect-error`/`@ts-ignore`/`@ts-nocheck`, oxlint and ESLint directives and one-line `/** @type {...} */`.
+  - `check-noqa`: flags `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description.
   - `check-size`: file limit and named function limit. `*.test.*`, `*.spec.*` and `__tests__/` use `max_test_file_lines`.
   - `check-repeated`: the Python value-assignment rule. A TypeScript line must declare (`const`, `let`, `var`) or end with `;`, so JSX attributes are never flagged.
-- `check-all`: runs `tsc`, `eslint`, `prettier`, `knip` and `jscpd` from `node_modules/.bin/` of the target project when it has TypeScript files. The project root is the working directory. `eslint` caches in the dev-quality cache directory; `--no-cache` disables it.
-- `check-all`: `jscpd` replaces `check-duplicate` when the project has TypeScript files and covers Python, Bash and TypeScript in one pass. `min_duplicate_lines` applies to both.
-- `check-all`: a Node tool that is not installed shows `SKIP   not installed` in the summary; `tsc` without `tsconfig.json` shows `SKIP   no tsconfig.json`.
-- `skip` accepts `tsc`, `eslint`, `prettier`, `knip` and `jscpd`.
-- Pre-commit hooks `tsc`, `eslint`, `prettier`, `knip` and `jscpd` (`language: system`, run the project's own binaries).
+- `check-all`: runs the Oxc toolchain from `node_modules/.bin/` of the target project when it has TypeScript files, with the project root as working directory:
+  - `oxlint`, with `--type-aware --type-check` when `tsconfig.json` exists: lint rules, type-aware rules and TypeScript compiler errors in one run.
+  - `oxfmt --check` on the whole project (TS, JS, CSS, JSON, Markdown).
+  - `knip` for unused files, exports and dependencies.
+  - `jscpd`, which replaces `check-duplicate` and covers Python, Bash and TypeScript in one pass. `min_duplicate_lines` applies to both.
+- `check-all`: a Node tool that is not installed shows `SKIP   not installed` in the summary.
+- `skip` accepts `oxlint`, `oxfmt`, `knip` and `jscpd`.
+- Pre-commit hooks `oxlint`, `oxfmt`, `knip` and `jscpd` (`language: system`, run the project's own binaries).
 - `stacks/typescript/README.md` and `skill/typescript.md`.
 
 ### Changed

@@ -17,7 +17,7 @@ Run all checkers against a directory:
 |---|---|
 | `check-all .` | Run all checkers against the current directory |
 | `check-all /path/to/project` | Run against a specific path |
-| `check-all --no-cache .` | Run without ruff/mypy/eslint cache |
+| `check-all --no-cache .` | Run without ruff/mypy cache |
 | `check-all --clear-cache` | Delete the cache at `/tmp/dev-quality/` and exit |
 
 Individual file checkers (accept one or more file paths):
@@ -26,7 +26,7 @@ Individual file checkers (accept one or more file paths):
 |---|---|
 | `check-abbrev <files>` | Abbreviations in identifiers (denylist + short-name detection) |
 | `check-comments <files>` | Inline and block comments |
-| `check-noqa <files>` | Inline suppressions: `# noqa` and `# nosec` (Python); `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description (TypeScript) |
+| `check-noqa <files>` | Inline suppressions: `# noqa` and `# nosec` (Python); `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description (TypeScript) |
 | `check-repeated <files>` | Same value-derivation assignment (`name = pure_expr`, no function calls, container literals, or primitive literals) repeated > `max_line_repetitions` times within a file |
 | `check-size <files>` | File and function line limits |
 | `check-complexity <files>` | Cyclomatic complexity of Bash functions |
