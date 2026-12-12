@@ -10,7 +10,7 @@ from ts_source import is_typescript, mask
 
 _SUPPRESSION = re.compile(r"#\s*(noqa|nosec)\b")
 _TS_SUPPRESSION = re.compile(
-    r"^(?://|/\*)\s*(?:eslint-disable(?:-next-line|-line)?\b|@ts-(?:ignore|nocheck)\b"
+    r"^(?://|/\*)\s*(?:(?:eslint|oxlint)-disable(?:-next-line|-line)?\b|@ts-(?:ignore|nocheck)\b"
     r"|@ts-expect-error(?![\s:-]*\w))"
 )
 

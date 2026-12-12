@@ -10,12 +10,13 @@ from check_all import _collect, _is_test_file, _print_summary, main
 from conftest import _make_files, _stub_collect, _write_config
 from ts_source import TS_SUFFIXES
 
-_NODE_TOOLS = ("tsc", "eslint", "prettier", "knip", "jscpd")
+_NODE_TOOLS = ("oxlint", "oxfmt", "knip", "jscpd")
 
 
-def _install(tmp_path: Path, tools: Sequence[str] = _NODE_TOOLS) -> None:
+def _install(tmp_path: Path, tools: Sequence[str] = _NODE_TOOLS, tsconfig: bool = True) -> None:
     _make_files(tmp_path, [f"node_modules/.bin/{tool}" for tool in tools])
-    _make_files(tmp_path, ["tsconfig.json"])
+    if tsconfig:
+        _make_files(tmp_path, ["tsconfig.json"])
 
 
 def _run_main(
@@ -89,18 +90,23 @@ def test_main_node_tool_arguments(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     _install(tmp_path)
     _, mock_run = _run_main(tmp_path, monkeypatch, _ok())
     page = str(tmp_path / "src/page.ts")
-    assert _command_for(mock_run, "tsc")[1:] == ["--noEmit", "-p", str(tmp_path)]
-    assert _command_for(mock_run, "prettier")[1:] == ["--check", "--log-level", "warn", page]
+    assert _command_for(mock_run, "oxlint")[1:] == ["--type-aware", "--type-check", page]
+    assert _command_for(mock_run, "oxfmt")[1:] == ["--check"]
     assert _command_for(mock_run, "knip")[1:] == ["--no-progress"]
-    assert _command_for(mock_run, "eslint")[-1] == page
+
+
+def test_main_oxlint_without_tsconfig_skips_type_flags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _install(tmp_path, tsconfig=False)
+    _, mock_run = _run_main(tmp_path, monkeypatch, _ok())
+    assert _command_for(mock_run, "oxlint")[1:] == [str(tmp_path / "src/page.ts")]
 
 
 def test_main_exits_1_when_node_tool_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _install(tmp_path)
-    failure = MagicMock(returncode=1, stdout="src/page.ts:1:1 error no-unused-vars", stderr="")
+    failure = MagicMock(returncode=1, stdout="src/page.ts:1:1: error eslint(no-unused-vars)", stderr="")
 
     def run(command: list[str], **_: object) -> MagicMock:
-        return failure if command[0].endswith("/eslint") else _ok()
+        return failure if command[0].endswith("/oxlint") else _ok()
 
     monkeypatch.setattr(sys, "argv", ["check-all", str(tmp_path)])
     with (
@@ -123,27 +129,12 @@ def test_main_missing_binaries_show_skip(
         assert any(line.split() == [tool, "SKIP", "not", "installed"] for line in output.splitlines())
 
 
-def test_main_tsc_without_tsconfig_shows_skip(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _make_files(tmp_path, ["node_modules/.bin/tsc"])
-    _, mock_run = _run_main(tmp_path, monkeypatch, _ok())
-    lines = capsys.readouterr().out.splitlines()
-    assert any(line.split() == ["tsc", "SKIP", "no", "tsconfig.json"] for line in lines)
-    assert not any(command[0].endswith("/tsc") for command in _commands(mock_run))
-
-
-def test_main_eslint_uses_cache_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_no_cache_runs_same_node_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _install(tmp_path)
-    _, mock_run = _run_main(tmp_path, monkeypatch, _ok())
-    eslint = _command_for(mock_run, "eslint")
-    assert eslint[1:4] == ["--cache", "--cache-location", f"{tmp_path / 'cache' / 'eslint'}/"]
-
-
-def test_main_no_cache_disables_eslint_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _install(tmp_path)
-    _, mock_run = _run_main(tmp_path, monkeypatch, _ok(), flags=["--no-cache"])
-    assert "--cache" not in _command_for(mock_run, "eslint")
+    _, cached_run = _run_main(tmp_path, monkeypatch, _ok())
+    _, uncached_run = _run_main(tmp_path, monkeypatch, _ok(), flags=["--no-cache"])
+    for tool in _NODE_TOOLS:
+        assert _command_for(cached_run, tool) == _command_for(uncached_run, tool)
 
 
 def test_main_jscpd_replaces_check_duplicate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

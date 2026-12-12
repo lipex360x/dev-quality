@@ -53,6 +53,8 @@ def test_ts_markers_in_template_and_regex_not_flagged(tmp_path: Path) -> None:
         "// @ts-expect-error legacy typing gap in vendor module",
         "// eslint-disable-next-line no-console",
         "/* eslint-disable */",
+        "// oxlint-disable-next-line no-console",
+        "/* oxlint-enable */",
         "// @ts-ignore",
         "// @ts-nocheck",
     ],
