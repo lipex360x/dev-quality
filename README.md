@@ -79,7 +79,7 @@ These tools run from `node_modules/.bin/` of the target project. dev-quality doe
 
 ## Prerequisites
 
-- **Python 3.11+**
+- **Python 3.11+** (pre-commit may pick an older one: see [the fix](#error-requires-a-different-python))
 - **[uv](https://docs.astral.sh/uv/getting-started/installation/)** — used to run checkers without a manual install
 - **Git** — required for the `git+https://` install form
 
@@ -211,6 +211,24 @@ repos:
 ```
 
 `check-all` then reads `.dev-quality.yaml` from `web/`, not from the repository root. Files outside `web/` are not checked. See the [full setup](stacks/typescript/README.md#5-node-project-in-a-subfolder).
+
+#### Error: requires a different Python
+
+pre-commit builds the environment of the hooks with its own default Python, which may not be the one in your project. When that Python is older than 3.11, such as the system Python of macOS (3.9), the first run fails:
+
+```
+An unexpected error has occurred: CalledProcessError: command: (... '-mpip', 'install', '.')
+    ERROR: Package 'dev-quality' requires a different Python: 3.9.6 not in '>=3.11'
+```
+
+To fix it, add this block at the top level of `.pre-commit-config.yaml`:
+
+```yaml
+default_language_version:
+  python: python3.11
+```
+
+Use any version from 3.11 up that is installed on your machine, such as `python3.14`. pre-commit does not download it: a version that is not installed fails with `failed to find interpreter`. The block applies to every Python hook in the file that does not set its own `language_version`.
 
 <div align="right"><a href="#dev-quality">↑ Back to top</a></div>
 
