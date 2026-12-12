@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -154,11 +155,53 @@ def test_run_passes_extra_env() -> None:
     assert "PATH" in environ_passed
 
 
-def test_run_no_extra_env_passes_none() -> None:
+@pytest.fixture
+def interpreter_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    folder = tmp_path / "environment" / "bin"
+    _write_tool(folder, "bundled")
+    monkeypatch.setattr("sys.executable", str(folder / "python"))
+    return folder
+
+
+def _write_tool(folder: Path, output: str) -> None:
+    folder.mkdir(parents=True)
+    tool = folder / "fake-tool"
+    tool.write_text(f"#!/bin/sh\necho {output}\n", encoding="utf-8")
+    tool.chmod(0o755)
+
+
+@pytest.mark.parametrize("extra_env", [None, {"MY_VAR": "value"}])
+def test_run_finds_tool_in_interpreter_folder_outside_path(
+    interpreter_folder: Path, monkeypatch: pytest.MonkeyPatch, extra_env: dict[str, str] | None
+) -> None:
+    monkeypatch.setenv("PATH", os.defpath)
+    assert str(interpreter_folder) not in os.environ["PATH"]
+    assert _run(["fake-tool"], extra_env) == (0, "bundled")
+
+
+def test_run_finds_tool_when_path_is_not_set(interpreter_folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PATH")
+    assert interpreter_folder.is_dir()
+    assert _run(["fake-tool"]) == (0, "bundled")
+
+
+def test_run_prefers_interpreter_folder_over_path(
+    interpreter_folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other_folder = tmp_path / "other"
+    _write_tool(other_folder, "other")
+    monkeypatch.setenv("PATH", str(other_folder))
+    assert interpreter_folder.is_dir()
+    assert _run(["fake-tool"]) == (0, "bundled")
+
+
+def test_run_keeps_the_original_path(interpreter_folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path / "other"))
     with patch("subprocess.run") as mock_run:
         mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
         _run(["cmd"])
-    assert mock_run.call_args[1].get("env") is None
+    expected = [str(interpreter_folder), str(tmp_path / "other")]
+    assert mock_run.call_args[1]["env"]["PATH"].split(os.pathsep) == expected
 
 
 def test_run_on_files_skips_when_empty(tmp_path: Path) -> None:
