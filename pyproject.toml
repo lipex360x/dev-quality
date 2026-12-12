@@ -14,6 +14,7 @@ py-modules = [
     "check_repeated",
     "check_size",
     "install_skill",
+    "ts_source",
 ]
 packages = ["dev_quality_skill"]
 

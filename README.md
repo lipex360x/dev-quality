@@ -288,9 +288,11 @@ def setup_gitignore():
     gitignore = project / ".gitignore"  # ← line 1
     gitignore.write_text("__pycache__\n")
 
+
 def setup_editorconfig():
     gitignore = project / ".gitignore"  # ← line 2
     gitignore.unlink(missing_ok=True)
+
 
 def setup_readme():
     gitignore = project / ".gitignore"  # ← line 3, flagged: extract module-level constant

@@ -5,6 +5,9 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import NamedTuple
+
+from ts_source import is_typescript
 
 _TRIVIAL_RE = re.compile(
     r"^[\)\]\}]+,?$"
@@ -17,6 +20,21 @@ _TRIVIAL_RE = re.compile(
 
 _VALUE_ASSIGN_RE = re.compile(r"^([a-zA-Z_]\w*)\s*=\s*([^=].*)$")
 _PRIMITIVE_LITERAL_RE = re.compile(r"^(True|False|None|-?\d+(\.\d+)?)$")
+_TS_VALUE_ASSIGN_RE = re.compile(
+    r"^(?=(?:export\s+)?(?:const|let|var)\s|.*;$)"
+    r"(?:export\s+)?(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+?)?\s*=\s*([^=>].*?);?$"
+)
+_TS_PRIMITIVE_LITERAL_RE = re.compile(r"^(true|false|null|undefined|-?\d+(\.\d+)?)$")
+
+
+class _Syntax(NamedTuple):
+    assignment: re.Pattern[str]
+    primitive: re.Pattern[str]
+    ignored_prefixes: tuple[str, ...]
+
+
+_PYTHON_SYNTAX = _Syntax(_VALUE_ASSIGN_RE, _PRIMITIVE_LITERAL_RE, ("#", "@"))
+_TS_SYNTAX = _Syntax(_TS_VALUE_ASSIGN_RE, _TS_PRIMITIVE_LITERAL_RE, ("//", "/*", "*", "@"))
 
 
 def _get_max_repetitions() -> int:
@@ -51,36 +69,38 @@ def _collect_docstring_lines(lines: list[str]) -> frozenset[int]:
     return frozenset(result)
 
 
-def _is_value_assignment(stripped: str) -> bool:
+def _is_value_assignment(stripped: str, syntax: _Syntax) -> bool:
     if stripped.endswith(","):
         return False
-    match = _VALUE_ASSIGN_RE.match(stripped)
+    match = syntax.assignment.match(stripped)
     if not match:
         return False
     rhs = match.group(2).strip()
-    if _PRIMITIVE_LITERAL_RE.match(rhs):
+    if syntax.primitive.match(rhs):
         return False
     return not any(char in rhs for char in "([{")
 
 
-def _should_skip(stripped: str, min_len: int) -> bool:
+def _should_skip(stripped: str, min_len: int, syntax: _Syntax) -> bool:
     if not stripped:
         return True
     if len(stripped) < min_len:
         return True
-    if stripped.startswith(("#", "@")):
+    if stripped.startswith(syntax.ignored_prefixes):
         return True
     if _TRIVIAL_RE.match(stripped):
         return True
-    return not _is_value_assignment(stripped)
+    return not _is_value_assignment(stripped, syntax)
 
 
-def _count_occurrences(lines: list[str], docstring_lines: frozenset[int], min_len: int) -> dict[str, list[int]]:
+def _count_occurrences(
+    lines: list[str], docstring_lines: frozenset[int], min_len: int, syntax: _Syntax
+) -> dict[str, list[int]]:
     occurrences: defaultdict[str, list[int]] = defaultdict(list)
     for lineno, line in enumerate(lines, start=1):
         if lineno in docstring_lines:
             continue
-        if _should_skip(line.strip(), min_len):
+        if _should_skip(line.strip(), min_len, syntax):
             continue
         occurrences[line.strip()].append(lineno)
     return dict(occurrences)
@@ -97,7 +117,8 @@ def check_file(path: Path) -> list[str]:
 
     lines = raw.splitlines()
     docstring_lines = _collect_docstring_lines(lines) if path.suffix == ".py" else frozenset()
-    occurrences = _count_occurrences(lines, docstring_lines, min_len)
+    syntax = _TS_SYNTAX if is_typescript(path) else _PYTHON_SYNTAX
+    occurrences = _count_occurrences(lines, docstring_lines, min_len, syntax)
 
     findings: list[str] = []
     for content, line_numbers in sorted(occurrences.items(), key=lambda item: item[1][0]):
