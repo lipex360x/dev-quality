@@ -97,6 +97,24 @@ so a project without installed dependencies does not look clean:
  jscpd              SKIP   not installed
 ```
 
+The exit code is still 0, and pre-commit hides the output of a hook that passes. So a
+commit can go through with no lint, no type check and no format check. To block it, add
+this to `.dev-quality.yaml` at the project root. Every TypeScript project should set it:
+
+```yaml
+require_node_tools: true
+```
+
+A tool that is not installed is then a failure, and the exit code is 1:
+
+```
+ knip               FAIL   not installed
+ jscpd              FAIL   not installed
+```
+
+The default is `false`. A tool listed in `skip` is never required. The key has no effect
+in a project without TypeScript or JavaScript files.
+
 A tool that fails shows `FAIL` with no number, and the total of the summary does not
 include it. The output of the tool is printed above the summary.
 
@@ -107,10 +125,13 @@ include it. The output of the tool is printed above the summary.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.16.0
+    rev: v0.17.0
     hooks:
       - id: check-all
 ```
+
+Set `require_node_tools: true` (see step 3), so that the hook blocks the commit when
+`node_modules/` does not exist.
 
 Or pick individual hooks. The Node hooks use `language: system` and run
 `node_modules/.bin/<tool>`, so they use the project's own versions and configs.
@@ -119,7 +140,7 @@ Run `npm install` before `pre-commit run`.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.16.0
+    rev: v0.17.0
     hooks:
       - id: check-abbrev
       - id: check-comments

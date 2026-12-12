@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.0] - 2026-12-12
+
+### Added
+- `check-all`: new key `require_node_tools` in `.dev-quality.yaml` (#12). With `true`, a Node tool (`oxlint`, `oxfmt`, `knip`, `jscpd`) that is not installed in `node_modules/.bin/` shows `FAIL   not installed` and the exit code is 1. A tool listed in `skip` is not required, and a project without TypeScript or JavaScript files is not affected. The default is `false`, which keeps the `SKIP   not installed` row and exit code 0. TypeScript projects should set it to `true`, because pre-commit hides the output of a hook that passes.
+
+---
+
 ## [v0.16.2] - 2026-12-12
 
 ### Fixed

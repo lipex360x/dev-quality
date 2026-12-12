@@ -17,6 +17,8 @@ When the project has TypeScript or JavaScript files, `check-all` runs these tool
 
 A tool missing from `node_modules/.bin/` shows `SKIP   not installed` in the summary. Install the project dependencies before trusting a clean result.
 
+Set `require_node_tools: true` in `.dev-quality.yaml` of every TypeScript project. A missing tool then shows `FAIL   not installed` and the exit code is 1. When this happens, install the project dependencies. Do not remove the key and do not add the tool to `skip` to make the run pass.
+
 A tool that fails shows `FAIL` with no number, and the total of the summary does not include it. Read the output of the tool above the summary to find the problems.
 
 ---
@@ -93,6 +95,7 @@ A TypeScript line counts as a value-derivation assignment when it declares (`con
 | Key | Default | Effect |
 |-----|---------|--------|
 | `min_duplicate_lines` | `6` | Minimum lines for `jscpd` to report a clone |
+| `require_node_tools` | `false` | When `true`, a Node tool that is not installed is a failure. Tools in `skip` are not required |
 
 Skip names: `oxlint`, `oxfmt`, `knip`, `jscpd`.
 

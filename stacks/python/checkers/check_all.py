@@ -143,7 +143,7 @@ def _print_findings(findings: list[str]) -> None:
 
 def _status(ok: bool, count: int | str | None) -> str:
     if isinstance(count, str):
-        return f"SKIP   {count}"
+        return f"{'SKIP' if ok else 'FAIL'}   {count}"
     if ok:
         return "PASS"
     if count is None:
@@ -347,12 +347,13 @@ def _run_node_tool(
     tool: str,
     arguments: list[str],
     root: Path,
+    required: bool,
     results: Results,
 ) -> bool:
     binary = _node_binary(root, tool)
     if binary is None:
-        results[tool] = (True, _NOT_INSTALLED)
-        return True
+        results[tool] = (not required, _NOT_INSTALLED)
+        return not required
     code, output = _run([str(binary), *arguments], cwd=root)
     passed = code == 0
     if not passed:
@@ -365,6 +366,7 @@ def _run_ts_checkers(
     root: Path,
     ts_files: list[Path],
     skip: set[str],
+    required: bool,
     results: Results,
 ) -> bool:
     type_flags = ["--type-aware", "--type-check"] if (root / "tsconfig.json").exists() else []
@@ -376,7 +378,7 @@ def _run_ts_checkers(
     passed = True
     for tool, arguments in tools.items():
         if tool not in skip:
-            passed &= _run_node_tool(tool, arguments, root, results)
+            passed &= _run_node_tool(tool, arguments, root, required, results)
     return passed
 
 
@@ -385,13 +387,14 @@ def _run_jscpd(
     source_files: list[Path],
     skip: set[str],
     min_duplicate_lines: str,
+    required: bool,
     results: Results,
 ) -> bool:
     if "jscpd" in skip:
         return True
     prod_files = [str(file_path) for file_path in source_files if not _is_test_file(file_path)]
     arguments = ["--min-lines", min_duplicate_lines, "--exit-code", "1", "--reporters", "console", *prod_files]
-    return _run_node_tool("jscpd", arguments, root, results)
+    return _run_node_tool("jscpd", arguments, root, required, results)
 
 
 def _run_sh_checkers(
@@ -500,6 +503,7 @@ def main() -> None:
     max_complexity = str(config.get("max_complexity", 6))
     python_version = str(config.get("python_version", "3.11"))
     min_duplicate_lines = str(config.get("min_duplicate_lines", 6))
+    require_node_tools = bool(config.get("require_node_tools", False))
 
     if no_cache:
         ruff_cache: list[str] = ["--no-cache"]
@@ -532,8 +536,8 @@ def main() -> None:
     if py_files:
         passed &= _run_py_checkers(py_files, skip, ruff_cache, mypy_cache, line_length, python_version, results)
     if ts_files:
-        passed &= _run_ts_checkers(root, ts_files, skip, results)
-        passed &= _run_jscpd(root, all_files, skip, min_duplicate_lines, results)
+        passed &= _run_ts_checkers(root, ts_files, skip, require_node_tools, results)
+        passed &= _run_jscpd(root, all_files, skip, min_duplicate_lines, require_node_tools, results)
     else:
         passed &= _run_check_duplicate(py_files, skip, min_duplicate_lines, results)
     passed &= _run_sh_checkers(sh_files, skip, results)

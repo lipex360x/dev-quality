@@ -166,6 +166,71 @@ def test_main_missing_binaries_show_skip(
         assert any(line.split() == [tool, "SKIP", "not", "installed"] for line in output.splitlines())
 
 
+def _rows(capsys: pytest.CaptureFixture[str]) -> list[list[str]]:
+    return [line.split() for line in capsys.readouterr().out.splitlines()]
+
+
+def test_main_require_node_tools_fails_on_missing_binaries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_config(tmp_path, {"require_node_tools": True})
+    code, mock_run = _run_main(tmp_path, monkeypatch, _ok())
+    rows = _rows(capsys)
+    assert code == 1
+    assert not any("node_modules" in command[0] for command in _commands(mock_run))
+    for tool in _NODE_TOOLS:
+        assert [tool, "FAIL", "not", "installed"] in rows
+    assert ["Result", "FAIL"] in rows
+
+
+@pytest.mark.parametrize("missing", _NODE_TOOLS)
+def test_main_require_node_tools_fails_on_one_missing_binary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], missing: str
+) -> None:
+    _install(tmp_path, tools=[tool for tool in _NODE_TOOLS if tool != missing])
+    _write_config(tmp_path, {"require_node_tools": True})
+    code, _ = _run_main(tmp_path, monkeypatch, _ok())
+    rows = _rows(capsys)
+    assert code == 1
+    assert [row[0] for row in rows if row[1:] == ["FAIL", "not", "installed"]] == [missing]
+
+
+def test_main_require_node_tools_passes_when_installed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _install(tmp_path)
+    _write_config(tmp_path, {"require_node_tools": True})
+    code, _ = _run_main(tmp_path, monkeypatch, _ok())
+    assert code == 0
+
+
+@pytest.mark.parametrize("skipped", _NODE_TOOLS)
+def test_main_require_node_tools_ignores_skipped_tool(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], skipped: str
+) -> None:
+    _install(tmp_path, tools=[tool for tool in _NODE_TOOLS if tool != skipped])
+    _write_config(tmp_path, {"require_node_tools": True, "skip": [skipped]})
+    code, _ = _run_main(tmp_path, monkeypatch, _ok())
+    assert code == 0
+    assert not any(row[:1] == [skipped] for row in _rows(capsys))
+
+
+def test_main_require_node_tools_false_keeps_skip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_config(tmp_path, {"require_node_tools": False})
+    code, _ = _run_main(tmp_path, monkeypatch, _ok())
+    assert code == 0
+    assert ["oxlint", "SKIP", "not", "installed"] in _rows(capsys)
+
+
+def test_main_require_node_tools_ignored_without_typescript_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_config(tmp_path, {"require_node_tools": True})
+    code, _ = _run_main(tmp_path, monkeypatch, _ok(), python_names=["one.py", "two.py"], typescript_names=())
+    assert code == 0
+    assert not any(row[:1] == [tool] for row in _rows(capsys) for tool in _NODE_TOOLS)
+
+
 def test_main_no_cache_runs_same_node_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _install(tmp_path)
     _, cached_run = _run_main(tmp_path, monkeypatch, _ok())
