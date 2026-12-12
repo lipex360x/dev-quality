@@ -6,7 +6,7 @@ import sys
 import tokenize
 from pathlib import Path
 
-from ts_source import is_typescript, mask
+from ts_source import has_jsx, is_typescript, mask
 
 _PY_ALLOWED_RE = re.compile(r"^\s*#\s*(type:\s*ignore|noqa|pyright:)", re.IGNORECASE)
 _BASH_SHEBANG_RE = re.compile(r"^#!")
@@ -80,7 +80,7 @@ def check_typescript_file(path: Path) -> list[str]:
         return [f"PARSE_ERROR:{path}:{error}"]
     return [
         f"COMMENT:{path}:{comment.line}:{comment.text.splitlines()[0]}"
-        for comment in mask(source).comments
+        for comment in mask(source, has_jsx(path)).comments
         if not _TS_ALLOWED_RE.match(comment.text)
     ]
 

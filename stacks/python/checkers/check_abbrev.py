@@ -11,6 +11,7 @@ from ts_source import (
     arrow_parameter_names,
     declared_names,
     find_functions,
+    has_jsx,
     is_typescript,
     line_at,
     mask,
@@ -253,7 +254,7 @@ def _check_typescript_file(
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as read_error:
         return [f"PARSE_ERROR:{path}:{read_error}"]
-    code = mask(source).code
+    code = mask(source, has_jsx(path)).code
     findings: list[str] = []
     for name, offset in _typescript_names(code):
         if _is_flagged(name, denylist, allowlist, min_length):

@@ -5,13 +5,30 @@ from pathlib import Path
 from typing import NamedTuple
 
 TS_SUFFIXES = frozenset([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"])
+_JSX_SUFFIXES = frozenset([".tsx", ".jsx"])
 
 _IDENTIFIER = r"[A-Za-z_$][\w$]*"
 _IDENTIFIER_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$")
-_REGEX_PREFIX_CHARS = frozenset("(,=:[!&|?{};+-*%<>~^")
-_REGEX_PREFIX_WORDS = frozenset(
-    ["return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "yield", "await"]
+_EXPRESSION_PREFIX_CHARS = frozenset("(,=:[!&|?{};+-*%<>~^")
+_EXPRESSION_PREFIX_WORDS = frozenset(
+    [
+        "return",
+        "typeof",
+        "case",
+        "default",
+        "do",
+        "else",
+        "in",
+        "of",
+        "new",
+        "delete",
+        "void",
+        "throw",
+        "yield",
+        "await",
+    ]
 )
+_JSX_START_RE = re.compile(r"<[A-Za-z_$>]")
 _OPENERS = {"(": ")", "[": "]", "{": "}"}
 _CLOSERS = frozenset(_OPENERS.values())
 _KEYWORDS = frozenset(
@@ -58,18 +75,24 @@ def is_typescript(path: Path) -> bool:
     return path.suffix in TS_SUFFIXES
 
 
+def has_jsx(path: Path) -> bool:
+    return path.suffix in _JSX_SUFFIXES
+
+
 def line_at(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
 class _Lexer:
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, jsx: bool) -> None:
         self.source = source
+        self.jsx = jsx
         self.output = list(source)
         self.comments: list[Comment] = []
         self.position = 0
         self.brace_depth = 0
         self.template_depths: list[int] = []
+        self.rejected_elements: set[int] = set()
 
     def run(self) -> Masked:
         if self.source.startswith("#!"):
@@ -96,19 +119,24 @@ class _Lexer:
         self._blank(start, end)
         self.position = end
 
-    def _step(self) -> None:
+    def _comment(self) -> bool:
         pair = self.source[self.position : self.position + 2]
         if pair == "//":
             self._comment_until(self._line_end(self.position))
         elif pair == "/*":
             end = self.source.find("*/", self.position + 2)
             self._comment_until(len(self.source) if end == -1 else end + 2)
-        elif self._peek() in "'\"":
+        return pair in ("//", "/*")
+
+    def _step(self) -> None:
+        if self._comment() or self._element():
+            return
+        if self._peek() in "'\"":
             self._string(self._peek())
         elif self._peek() == "`":
             self.position += 1
             self._template_text()
-        elif self._peek() == "/" and self._regex_allowed():
+        elif self._peek() == "/" and self._expression_allowed():
             self._regex()
         else:
             self._code_char(self._peek())
@@ -148,20 +176,92 @@ class _Lexer:
             self._blank(self.position, self.position + width)
             self.position += width
 
+    def _element(self) -> bool:
+        start = self.position
+        if not self._element_allowed():
+            return False
+        brace_depth, comment_count, template_count = self.brace_depth, len(self.comments), len(self.template_depths)
+        if self._element_tree():
+            return True
+        self.rejected_elements.add(start)
+        self.output[start : self.position] = self.source[start : self.position]
+        del self.comments[comment_count:]
+        del self.template_depths[template_count:]
+        self.position, self.brace_depth = start, brace_depth
+        return False
+
+    def _element_allowed(self) -> bool:
+        return (
+            self.jsx
+            and self.position not in self.rejected_elements
+            and _JSX_START_RE.match(self.source, self.position) is not None
+            and self._expression_allowed()
+        )
+
+    def _element_tree(self) -> bool:
+        depth = 0
+        while self.position < len(self.source):
+            char = self._peek()
+            if char == "<":
+                depth += self._tag()
+                if depth == 0:
+                    return True
+            elif char == "{":
+                self._braced_code()
+            elif char in ">}":
+                return False
+            else:
+                self._blank(self.position, self.position + 1)
+                self.position += 1
+        return False
+
+    def _tag(self) -> int:
+        closing = self.source.startswith("</", self.position)
+        angle_depth = 0
+        while self.position < len(self.source):
+            char, previous = self._peek(), self.output[self.position - 1]
+            self._tag_part(char)
+            if char == "<":
+                angle_depth += 1
+            elif char == ">" and previous != "=":
+                angle_depth -= 1
+            if angle_depth == 0:
+                return -1 if closing else int(previous != "/")
+        return 1
+
+    def _tag_part(self, char: str) -> None:
+        if self._comment():
+            return
+        if char in "'\"":
+            end = self.source.find(char, self.position + 1)
+            end = len(self.source) if end == -1 else end
+            self._blank(self.position + 1, end)
+            self.position = end + 1
+        elif char == "{":
+            self._braced_code()
+        else:
+            self.position += 1
+
+    def _braced_code(self) -> None:
+        outer_depth = self.brace_depth
+        self._code_char("{")
+        while self.position < len(self.source) and self.brace_depth > outer_depth:
+            self._step()
+
     def _previous_significant(self) -> int:
         index = self.position - 1
         while index >= 0 and self.output[index].isspace():
             index -= 1
         return index
 
-    def _regex_allowed(self) -> bool:
+    def _expression_allowed(self) -> bool:
         index = self._previous_significant()
-        if index < 0 or self.output[index] in _REGEX_PREFIX_CHARS:
+        if index < 0 or self.output[index] in _EXPRESSION_PREFIX_CHARS:
             return True
         start = index
         while start >= 0 and self.output[start] in _IDENTIFIER_CHARS:
             start -= 1
-        return "".join(self.output[start + 1 : index + 1]) in _REGEX_PREFIX_WORDS
+        return "".join(self.output[start + 1 : index + 1]) in _EXPRESSION_PREFIX_WORDS
 
     def _regex(self) -> None:
         self.position += 1
@@ -180,8 +280,8 @@ class _Lexer:
             self.position += width
 
 
-def mask(source: str) -> Masked:
-    return _Lexer(source).run()
+def mask(source: str, jsx: bool = False) -> Masked:
+    return _Lexer(source, jsx).run()
 
 
 def closing_index(code: str, open_index: int) -> int | None:

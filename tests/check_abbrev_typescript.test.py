@@ -102,3 +102,9 @@ def test_main_exits_1_for_typescript_finding(tmp_path: Path, monkeypatch: pytest
     with pytest.raises(SystemExit) as raised:
         main()
     assert raised.value.code == 1
+
+
+def test_tsx_names_are_the_same_with_url_in_text(tmp_path: Path) -> None:
+    for text in ("example", "https://example.com"):
+        path = _ts(tmp_path, f"const view = <p>{text} {{items.map((res) => <b>{{res}}</b>)}}</p>;\n", "view.tsx")
+        assert _flagged(path) == [f"ABBREV:{path}:1:res"]

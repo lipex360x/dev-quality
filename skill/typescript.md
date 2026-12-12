@@ -54,7 +54,7 @@ In addition to shebangs, these are the only allowed comments:
 | Lint directives | `// oxlint-disable-next-line`, `/* eslint-enable */` |
 | One-line JSDoc type | `/** @type {import('next').NextConfig} */` |
 
-Comment markers inside strings, template literals and regex literals are not comments.
+Comment markers inside strings, template literals and regex literals are not comments. In `.tsx` and `.jsx` files, markers inside JSX text are not comments either, so `<p>https://example.com</p>` is fine. `{/* ... */}` inside JSX is a comment.
 
 ---
 
