@@ -2,7 +2,7 @@
 
 > Quality tooling for Python, Bash and TypeScript — enforced via pre-commit or on-demand via uvx.
 
-Central repository for code quality tooling across stacks. Houses custom checker scripts, pre-commit hook definitions, and bootstrap scripts. Single source of truth — no more copying tools across projects.
+Central repository for code quality tooling across stacks. Houses custom checker scripts, pre-commit hook definitions, and a skill for AI assistants. Single source of truth: no more copying tools across projects.
 
 [![Version](https://img.shields.io/badge/version-v0.17.2-blue)](https://github.com/lipex360x/dev-quality/releases)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://pre-commit.com)
@@ -37,10 +37,10 @@ The custom checkers also read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` fi
 | Hook | What it validates |
 |---|---|
 | `check-abbrev` | Banned abbreviations (`buf`, `cfg`, `ref`, `tmp`, etc.) |
-| `check-comments` | Inline and block comments (except shebangs, `# shellcheck`, `# noqa`, `# type: ignore`, PEP 723 blocks, and TypeScript directives such as `/// <reference />`, `// @ts-check` and `// oxlint-disable-next-line`) |
+| `check-comments` | Inline and block comments (except shebangs in Bash and TypeScript, `# shellcheck`, `# noqa`, `# type: ignore`, `# pyright:`, PEP 723 blocks, and TypeScript directives such as `/// <reference />`, `// @ts-check` and `// oxlint-disable-next-line`) |
 | `check-repeated` | Same value-derivation assignment (`name = pure_expr`) repeated more than `max_line_repetitions` times in a file (e.g., `gitignore = project / ".gitignore"` × 3). Skips function calls, subscripts, container literals, annotated assignments, and primitive literal RHS (`flag = False`, `count = 0`) to keep noise low |
-| `check-size` | Files over 800 lines or functions over 80 lines |
-| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Use per-file config (`pyproject.toml`, `.oxlintrc.json`) instead |
+| `check-size` | Files over 800 lines (test files: 1500) or functions over 100 lines. When `check-size` runs on its own, the function limit is 80 |
+| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Use `.oxlintrc.json` for exceptions in TypeScript. In Python, `check-all` does not read `per-file-ignores` from `pyproject.toml` yet ([#6](https://github.com/lipex360x/dev-quality/issues/6)) |
 
 ### Python
 
@@ -60,8 +60,8 @@ The custom checkers also read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` fi
 | Hook | What it validates |
 |---|---|
 | `check-complexity` | Functions with cyclomatic complexity above 6 |
-| `check-bash-tests` | Every `.sh` outside `hooks/` and `tests/` must have a paired test file |
-| `check-bash-logs` | Every `.sh` outside `hooks/`, `tests/` and `lib/` must call `log::init_script` |
+| `check-bash-tests` | Every `.sh` under `scripts/bash/`, outside `hooks/` and `tests/`, must have a paired test file in `scripts/bash/tests/` |
+| `check-bash-logs` | Every `.sh` under `scripts/bash/`, outside `hooks/`, `tests/` and `lib/`, must call `log::init_script` |
 | `shellcheck` | Bugs and bad practices in shell scripts |
 
 ### TypeScript
@@ -113,7 +113,7 @@ uvx --from git+https://github.com/lipex360x/dev-quality check-all --no-cache .
 
 > [!NOTE]
 > No cache directories (`.mypy_cache/`, `.ruff_cache/`) are ever created in the target
-> project. By default, caches go to the system temp directory (`/tmp/dev-quality/`).
+> project. By default, caches go to a `dev-quality/` folder in the system temp directory.
 > Pass `--no-cache` to disable caching entirely.
 
 ### Permanent install — `uv`

@@ -1,7 +1,7 @@
 # dev-quality
 
 Central repository for code quality tooling. Houses custom checker scripts,
-pre-commit hook definitions, and bootstrap scripts for all stacks.
+pre-commit hook definitions, and a skill for AI assistants.
 
 This repo is the **implementation**. The [engineering-blueprint](https://github.com/lipex360x/engineering-blueprint)
 is the **spec** — consult it for decisions, tool categories, and rationale.
@@ -22,7 +22,7 @@ Other projects reference this repo — they never own a copy of the checkers.
 ```
 stacks/
   python/
-    checkers/       ← standalone checker scripts (no framework deps beyond stdlib + yaml)
+    checkers/       ← checker scripts of all stacks (no framework deps beyond stdlib + yaml)
     README.md       ← manual setup instructions for Python stack
   bash/
     README.md
@@ -30,7 +30,9 @@ stacks/
     README.md
 shared/
   abbrev-rules.yaml ← cross-stack banned abbreviations
-bootstrap.py        ← uv run entry point: bootstraps quality pipeline in a target project
+skill/              ← skill files that `install-skill` copies: SKILL.md (Core) and one file per language
+tests/              ← one or more `*.test.py` files per checker
+release.py          ← version bump, tag and GitHub Release
 .pre-commit-hooks.yaml ← all hook definitions consumed by other projects
 pyproject.toml      ← config for running checkers and tests in this repo itself
 ```
@@ -42,20 +44,18 @@ pyproject.toml      ← config for running checkers and tests in this repo itsel
 **Pre-commit (reference by tag):**
 ```yaml
 - repo: https://github.com/lipex360x/dev-quality
-  rev: v0.1.0
+  rev: vX.Y.Z
   hooks:
-    - id: check-abbrev
-    - id: check-comments
+    - id: check-all
 ```
 
-**Bootstrap a new project (one command):**
+**On demand (no install):**
 ```bash
-uv run https://raw.githubusercontent.com/lipex360x/dev-quality/main/bootstrap.py --stack python
+uvx --from git+https://github.com/lipex360x/dev-quality check-all .
 ```
 
-The bootstrap script writes `pyproject.toml`, `.pre-commit-config.yaml`, and
-the directory structure — then prints the manual steps for anything it can't do
-programmatically.
+`bootstrap.py`, a script that sets up a new project with one command, is planned but
+does not exist yet. Until then, follow the manual setup in `stacks/<name>/README.md`.
 
 ---
 
@@ -63,8 +63,8 @@ programmatically.
 
 | Stack | Status | Checkers |
 |---|---|---|
-| Python | in progress | check_abbrev, check_comments, check_complexity, check_size, check_bash_tests, check_bash_logs |
-| Bash | in progress | check_abbrev, check_comments, check_complexity, check_size, check_bash_tests, check_bash_logs, shellcheck |
+| Python | in progress | check_abbrev, check_comments, check_noqa, check_size, check_repeated, ruff, mypy, vulture, bandit, pylint, check-duplicate, semgrep |
+| Bash | in progress | check_abbrev, check_comments, check_complexity, check_size, check_repeated, check_bash_tests, check_bash_logs, shellcheck |
 | TypeScript | in progress | check_abbrev, check_comments, check_noqa, check_size, check_repeated, oxlint, oxfmt, knip, jscpd |
 
 ---
@@ -72,9 +72,9 @@ programmatically.
 ## Adding a new stack
 
 1. Create `stacks/<name>/` with a `README.md` documenting manual setup
-2. Add checker scripts to `stacks/<name>/checkers/` if needed
+2. Add checker scripts to `stacks/python/checkers/` if needed, and list them in `pyproject.toml` (`py-modules` and `[project.scripts]`)
 3. Register hooks in `.pre-commit-hooks.yaml`
-4. Add bootstrap support in `bootstrap.py`
+4. Add the language rules in `skill/<name>.md`
 5. Update the stack table above
 
 ---
@@ -97,37 +97,39 @@ real users run.
 ## Key rules in this repo
 
 - **TDD**: test file first, implementation second. No exceptions.
-- **No comments** in `.py` and `.sh` files (shebangs, `# noqa`, `# type: ignore`, `# pragma: no cover` allowed).
+- **No comments** in `.py` and `.sh` files. Allowed: `# type: ignore`, `# pyright:` and PEP 723 blocks in `.py`; shebangs and `# shellcheck` in `.sh`. `check-noqa` rejects `# noqa` and `# nosec`.
 - **No abbreviations**: reads `shared/abbrev-rules.yaml`.
 - **Coverage**: 100% — checkers are small enough to cover fully.
-- Individual checkers (`check_abbrev`, `check_comments`, etc.) are **standalone**: only stdlib + `pyyaml`.
+- Individual checkers (`check_abbrev`, `check_comments`, etc.) are **standalone**: only stdlib, `pyyaml` and the shared lexer `ts_source`.
 - `check_all` orchestrates all tools and depends on ruff, mypy, bandit, vulture, pylint, shellcheck-py.
 
 ---
 
 ## Versioning
 
-After every commit to this repo, bump the version and tag the release.
+After every behavior-changing commit to this repo, bump the version and tag the release.
 
-**Where to update:** `pyproject.toml` → `[project] version`
+**Where to update:** the top entry of `CHANGELOG.md`
 
 **Then release using the script:**
 ```bash
 uv run release.py --dry-run  # preview first
-uv run release.py            # creates tag, pushes, creates GitHub Release
+uv run release.py --release  # bumps the version, creates tag, pushes, creates GitHub Release
 ```
 
 CHANGELOG is the **source of truth** for the version. The script reads the top entry,
-updates `pyproject.toml` and the README badge automatically, and commits those changes.
-Never update `pyproject.toml` or the README badge manually — `release.py` handles both.
+updates `pyproject.toml`, the README badge and every `rev:` in `README.md` automatically,
+and commits those changes. Never update them manually: `release.py` handles them.
+It does not touch the stack READMEs: update their `rev:` by hand, in the commit of the
+CHANGELOG entry.
 Never use manual `git tag` / `git push` / `gh release create` — always use the script.
 
 **On every behavior-changing commit:**
 1. `CHANGELOG.md` → add entry under the new version (this sets the version)
 2. `skill/SKILL.md` (Core) and the relevant language file (`skill/python.md`, `skill/bash.md`, ...) — update the right layer:
-   - **Core layer** (top of the file, language-agnostic) for changes to: TDD, abbreviations, comments, size limits, `.dev-quality.yaml`, self-audit, install/update flow, commands. These rules apply to every language.
-   - **Language layer** (`## Python`, `## Bash`, `## TypeScript`, `## Java`, ...) for changes that only apply to one language: linter rules, type-checker conventions, naming patterns, language-specific tooling.
-   - **Adding a new language** → add a new top-level section at the bottom of the file. Do not duplicate Core rules in the language section — the language section only carries what is genuinely specific.
+   - **Core layer** (`skill/SKILL.md`, language-agnostic) for changes to: TDD, abbreviations, comments, size limits, `.dev-quality.yaml`, self-audit, install/update flow, commands. These rules apply to every language.
+   - **Language layer** (`skill/python.md`, `skill/bash.md`, `skill/typescript.md`, ...) for changes that only apply to one language: linter rules, type-checker conventions, naming patterns, language-specific tooling.
+   - **Adding a new language** → add a new file `skill/<language>.md` and link it from `SKILL.md`. Do not duplicate Core rules in it: the language file only carries what is genuinely specific.
 3. `README.md` → update any user-facing sections affected by the change (new commands, new config keys, updated defaults, new workflows, new languages). README must always reflect the current behavior — never leave it out of sync.
 4. Commit
 5. `uv run release.py --release` → reads version from CHANGELOG, updates `pyproject.toml` + README badge, commits those, creates tag, pushes, creates GitHub Release
@@ -135,7 +137,7 @@ Never use manual `git tag` / `git push` / `gh release create` — always use the
    ```bash
    uvx --from git+https://github.com/lipex360x/dev-quality@vX.Y.Z install-skill
    git -C ~/www/claude/.brain add skills/dev-quality
-   git -C ~/www/claude/.brain commit -m "docs(dev-quality): sync skill with dev-quality vX.Y.Z"
+   git -C ~/www/claude/.brain commit -m "docs(dev-quality): sync skill with dev-quality vX.Y.Z" -- skills/dev-quality
    git -C ~/www/claude/.brain push
    ```
    `install-skill` uses the path saved in `~/.config/dev-quality/skill_path` (`~/www/claude/.brain/skills`). `~/.claude/skills/dev-quality` is a symlink to that folder, so the loaded skill only changes after this step. Stage only `skills/dev-quality`, never unrelated changes in `.brain`.
@@ -168,12 +170,13 @@ Always push the tag immediately after the version bump commit. Never batch multi
 
 ---
 
-## Current status (2026-05-01)
+## Current status (2026-12-12)
 
 - [x] Python stack checkers migrated from `.brain`
 - [x] `shared/abbrev-rules.yaml` populated
 - [x] `.pre-commit-hooks.yaml` defined
 - [x] `pyproject.toml` configured
 - [x] First release tagged (`v0.1.1`)
+- [x] TypeScript stack (`v0.16.0`)
 - [ ] `bootstrap.py` implemented
 - [ ] `netbeans-setup` consuming this repo via pre-commit

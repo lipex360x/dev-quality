@@ -15,14 +15,21 @@ Quality pipeline for Python 3.11+ projects using `uv`.
 | `vulture` | Dead code (≥ 80% confidence) | `[tool.vulture]` |
 | `pylint C0103` | Naming conventions | `[tool.pylint]` |
 | `check-abbrev` | Banned abbreviations (AST-based) | `shared/abbrev-rules.yaml` |
-| `check-comments` | No inline or block comments | — |
-| `check-size` | File ≤ 800 lines, function ≤ 80 lines | env vars |
+| `check-comments` | No inline or block comments | none |
+| `check-noqa` | No inline `# noqa` or `# nosec` | none |
+| `check-repeated` | Same value-derivation assignment at most 2 times in a file | `max_line_repetitions` in `.dev-quality.yaml` |
+| `check-size` | File ≤ 800 lines (test file ≤ 1500), function ≤ 100 lines | `max_file_lines`, `max_test_file_lines` and `max_func_lines` in `.dev-quality.yaml` |
+| `check-duplicate` | Duplicate blocks in production files (pylint R0801) | `min_duplicate_lines` in `.dev-quality.yaml` |
+| `semgrep` | Custom rules, only when the project has them and semgrep is installed | `.semgrep/` or `semgrep.yml` |
 | `pytest + coverage` | Tests + 100% branch coverage | `[tool.coverage]` |
 
 > [!NOTE]
-> `ruff check` suppresses S101 (`assert` used) to avoid false positives in pytest files.
-> `ruff` and `mypy` run with cache disabled so no `.ruff_cache/` or `.mypy_cache/` is
-> created in the target project.
+> `check-all` passes its own options to the tools. `ruff check` ignores S101, S603 and S607
+> in every file, and it does not read `per-file-ignores` from `pyproject.toml`
+> ([#6](https://github.com/lipex360x/dev-quality/issues/6)). `bandit` does not read
+> `pyproject.toml` either. `ruff` and `mypy` write their cache to the system temp directory,
+> so no `.ruff_cache/` or `.mypy_cache/` is created in the target project.
+> `check-all` does not run `pytest`.
 
 ---
 
@@ -30,13 +37,15 @@ Quality pipeline for Python 3.11+ projects using `uv`.
 
 | Script | What it does |
 |---|---|
-| `checkers/check_abbrev.py` | Blocks banned abbreviations via AST (Python) and regex (Bash) |
-| `checkers/check_comments.py` | Blocks comments except shebangs, `# noqa`, `# type: ignore`, PEP 723 blocks |
+| `checkers/check_abbrev.py` | Blocks banned abbreviations via AST (Python), regex (Bash) and a lexer (TypeScript) |
+| `checkers/check_comments.py` | Blocks comments. In Python it allows `# type: ignore`, `# pyright:`, `# noqa` and PEP 723 blocks |
+| `checkers/check_noqa.py` | Blocks inline suppressions such as `# noqa` and `# nosec` |
+| `checkers/check_repeated.py` | Finds the same value-derivation assignment repeated in a file |
 | `checkers/check_size.py` | Enforces file and function line limits |
 | `checkers/check_complexity.py` | Cyclomatic complexity for Bash functions |
-| `checkers/check_bash_tests.py` | Every `.sh` must have a paired test file |
-| `checkers/check_bash_logs.py` | Every `.sh` must call `log::init_script` |
-| `checkers/check_all.py` | Orchestrates all of the above plus ruff, mypy, bandit, vulture, pylint, shellcheck |
+| `checkers/check_bash_tests.py` | Every `.sh` under `scripts/bash/` must have a paired test file |
+| `checkers/check_bash_logs.py` | Every `.sh` under `scripts/bash/` must call `log::init_script` |
+| `checkers/check_all.py` | Orchestrates all of the above plus ruff, mypy, bandit, vulture, pylint, shellcheck, semgrep and the Node tools |
 
 ---
 
