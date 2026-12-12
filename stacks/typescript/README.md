@@ -125,7 +125,7 @@ include it. The output of the tool is printed above the summary.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.1
+    rev: v0.17.2
     hooks:
       - id: check-all
 ```
@@ -141,7 +141,7 @@ repository root. When it is in a subfolder, see step 5.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.1
+    rev: v0.17.2
     hooks:
       - id: check-abbrev
       - id: check-comments
@@ -169,11 +169,11 @@ Use this setup when `package.json` is not at the root of the git repository:
 
 ```
 repo/
+  .gitignore
   .pre-commit-config.yaml
   scripts/legacy.py
   web/
     .dev-quality.yaml
-    .gitignore
     .oxfmtrc.json
     .oxlintrc.json
     package.json
@@ -194,16 +194,16 @@ folder name, it does not find the Node tools in `web/`.
    require_node_tools: true
    ```
 
-3. Add `node_modules/` to `web/.gitignore`, also when the `.gitignore` at the repository
-   root has it. In a commit from a linked git worktree, only the file in `web/` is read.
-   Without it, `check-all` checks the files inside `node_modules/`.
+3. Add `node_modules/` to the `.gitignore` at the repository root or to `web/.gitignore`.
+   One of them is enough. Before v0.17.2, a commit from a linked git worktree needed the
+   line in `web/.gitignore`.
 4. In `.pre-commit-config.yaml`, at the repository root, pass the folder to the `check-all`
    hook with `args`:
 
    ```yaml
    repos:
      - repo: https://github.com/lipex360x/dev-quality
-       rev: v0.17.1
+       rev: v0.17.2
        hooks:
          - id: check-all
            args: [web]

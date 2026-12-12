@@ -171,7 +171,7 @@ winget install pre-commit
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.1
+    rev: v0.17.2
     hooks:
       - id: check-all
 ```
@@ -204,7 +204,7 @@ pre-commit runs every hook from the repository root. When the Node project is in
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.1
+    rev: v0.17.2
     hooks:
       - id: check-all
         args: [web]
@@ -376,7 +376,7 @@ skip:
 
 ## check-all behavior
 
-- **`.gitignore` respected** — file collection uses `git ls-files` when the target is a git repository, so ignored files and directories are never checked. Falls back to recursive scan when outside a git repo, skipping `node_modules/`, `.next/`, `dist/`, `build/` and `coverage/`.
+- **`.gitignore` respected** — file collection uses `git ls-files` when the target is a git repository, so ignored files and directories are never checked. The list is the same in a commit hook and in the terminal, also in a linked git worktree. Falls back to recursive scan when outside a git repo, skipping `node_modules/`, `.next/`, `dist/`, `build/` and `coverage/`.
 - **Stack detection** — the tools for each language run only when the project has files of that language (`.py`, `.sh`, `.ts`/`.tsx`/`.js`/`.jsx`/`.mjs`/`.cjs`). A mixed project gets every matching set. No config needed.
 - **Missing Node tools are visible** — a TypeScript tool not installed in `node_modules/.bin/` shows `SKIP   not installed` in the summary instead of passing silently. pre-commit hides the output of a hook that passes, so TypeScript projects should set `require_node_tools: true`: the row then shows `FAIL   not installed` and the exit code is 1.
 - **Progress as it runs** — each checker prints findings immediately; a `Scanning ...` message appears at start so the terminal is never silent.
@@ -505,7 +505,7 @@ To use specific checkers instead of `check-all`:
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.1
+    rev: v0.17.2
     hooks:
       - id: check-abbrev
       - id: check-comments

@@ -16,6 +16,7 @@ _SKIP_DIRS = frozenset(["__pycache__", ".venv", ".git", "node_modules", ".next",
 _TEST_DIRS = frozenset(["tests", "test", "__tests__"])
 _MIN_DUPLICATE_FILES = 2
 _NOT_INSTALLED = "not installed"
+_GIT_LOCATION_VARIABLES = frozenset(["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"])
 
 Results = dict[str, tuple[bool, int | str | None]]
 
@@ -46,11 +47,16 @@ _CUSTOM_DIR_CHECKERS = [
 ]
 
 
+def _git_environment() -> dict[str, str]:
+    return {name: value for name, value in os.environ.items() if name not in _GIT_LOCATION_VARIABLES}
+
+
 def _collect(root: Path, suffixes: frozenset[str]) -> list[Path]:
     try:
         result = subprocess.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
             cwd=str(root),
+            env=_git_environment(),
             capture_output=True,
             text=True,
             check=True,
