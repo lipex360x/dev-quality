@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from ts_source import find_functions, is_typescript, line_at, mask
+from ts_source import find_functions, has_jsx, is_typescript, line_at, mask
 
 _FUNC_RE = re.compile(r"^([a-zA-Z_][a-zA-Z0-9_]*)\s*\(\s*\)|^function\s+([a-zA-Z_][a-zA-Z0-9_]*)")
 _TEST_DIRS = frozenset(["tests", "test", "__tests__"])
@@ -117,7 +117,7 @@ def _check_typescript(path: Path, max_file: int, max_func: int) -> list[str]:
         return [f"READ_ERROR:{path}:{error}"]
     line_count = len(source.splitlines())
     file_findings = [f"FILE_TOO_LONG:{path}:{line_count}"] if line_count > max_file else []
-    return file_findings + _ts_func_findings(path, mask(source).code, max_func)
+    return file_findings + _ts_func_findings(path, mask(source, has_jsx(path)).code, max_func)
 
 
 def _scan_file(file_path: Path, max_file: int, max_func: int) -> list[str]:

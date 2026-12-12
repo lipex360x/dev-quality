@@ -6,7 +6,7 @@ import sys
 import tokenize
 from pathlib import Path
 
-from ts_source import is_typescript, mask
+from ts_source import has_jsx, is_typescript, mask
 
 _SUPPRESSION = re.compile(r"#\s*(noqa|nosec)\b")
 _TS_SUPPRESSION = re.compile(
@@ -18,7 +18,7 @@ _TS_SUPPRESSION = re.compile(
 def _check_typescript(path: Path, source: str) -> list[str]:
     return [
         f"NOQA:{path}:{comment.line}:{comment.text.strip()}"
-        for comment in mask(source).comments
+        for comment in mask(source, has_jsx(path)).comments
         if _TS_SUPPRESSION.match(comment.text)
     ]
 

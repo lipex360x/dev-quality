@@ -87,3 +87,16 @@ def test_main_uses_test_file_limit_for_spec(tmp_path: Path, monkeypatch: pytest.
     with pytest.raises(SystemExit) as raised:
         main()
     assert raised.value.code == 0
+
+
+def test_tsx_function_size_is_the_same_with_url_in_text(tmp_path: Path) -> None:
+    template = (
+        "export function List({ items }: Properties) {\n"
+        "  return <p>TEXT {items.map((item) => (\n"
+        "    <b>{item}</b>\n"
+        "  ))}</p>;\n"
+        "}\n"
+    )
+    for text in ("example", "https://example.com"):
+        path = _ts(tmp_path, template.replace("TEXT", text), "list.tsx")
+        assert _check_typescript(path, 100, 4) == [f"FUNC_TOO_LONG:{path}:1:List:5"]

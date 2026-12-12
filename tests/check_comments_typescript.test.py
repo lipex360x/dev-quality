@@ -82,3 +82,62 @@ def test_main_dispatches_every_typescript_suffix(tmp_path: Path, monkeypatch: py
         with pytest.raises(SystemExit) as raised:
             main()
         assert raised.value.code == 1
+
+
+@pytest.mark.parametrize("name", ["footer.tsx", "footer.jsx"])
+def test_jsx_text_with_url_not_flagged(tmp_path: Path, name: str) -> None:
+    content = """\
+        export function Footer(): JSX.Element {
+          return (
+            <p>
+              Visit https://example.com for details
+            </p>
+          );
+        }
+        """
+    assert check_typescript_file(_ts(tmp_path, content, name)) == []
+
+
+@pytest.mark.parametrize("name", ["inline.tsx", "inline.jsx"])
+def test_jsx_text_with_url_on_one_line_not_flagged(tmp_path: Path, name: str) -> None:
+    content = """\
+        export function Inline(): JSX.Element {
+          return <a href="https://example.com">https://example.com</a>;
+        }
+        """
+    assert check_typescript_file(_ts(tmp_path, content, name)) == []
+
+
+def test_jsx_block_marker_in_text_not_flagged(tmp_path: Path) -> None:
+    assert check_typescript_file(_ts(tmp_path, "const glob = <code>src/*.ts and lib/*</code>;\n", "glob.tsx")) == []
+
+
+def test_jsx_braced_and_code_comments_flagged(tmp_path: Path) -> None:
+    content = """\
+        // before
+        const view = (
+          <p>
+            https://example.com {/* inside */}
+          </p>
+        ); // after
+        """
+    path = _ts(tmp_path, content, "view.tsx")
+    assert check_typescript_file(path) == [
+        f"COMMENT:{path}:1:// before",
+        f"COMMENT:{path}:4:/* inside */",
+        f"COMMENT:{path}:6:// after",
+    ]
+
+
+def test_tsx_comparison_and_generic_call_comments_flagged(tmp_path: Path) -> None:
+    content = """\
+        const bigger = first > second; // comparison
+        const state = useState<string>(""); // generic call
+        const same = <Value,>(value: Value): Value => value; // generic arrow
+        """
+    path = _ts(tmp_path, content, "generic.tsx")
+    assert check_typescript_file(path) == [
+        f"COMMENT:{path}:1:// comparison",
+        f"COMMENT:{path}:2:// generic call",
+        f"COMMENT:{path}:3:// generic arrow",
+    ]

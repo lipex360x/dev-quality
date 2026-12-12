@@ -70,3 +70,9 @@ def test_main_exits_1_for_every_typescript_suffix(tmp_path: Path, monkeypatch: p
         with pytest.raises(SystemExit) as raised:
             main()
         assert raised.value.code == 1
+
+
+def test_tsx_directive_in_jsx_text_not_flagged(tmp_path: Path) -> None:
+    path = tmp_path / "help.tsx"
+    path.write_text("const help = <p>Use // eslint-disable here</p>;\n// @ts-ignore\n", encoding="utf-8")
+    assert check_file(path) == [f"NOQA:{path}:2:// @ts-ignore"]

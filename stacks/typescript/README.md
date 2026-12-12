@@ -125,7 +125,7 @@ include it. The output of the tool is printed above the summary.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.0
+    rev: v0.17.1
     hooks:
       - id: check-all
 ```
@@ -140,7 +140,7 @@ Run `npm install` before `pre-commit run`.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.0
+    rev: v0.17.1
     hooks:
       - id: check-abbrev
       - id: check-comments
@@ -216,6 +216,10 @@ repos:
 | TypeScript directives | `// @ts-check`, `// @ts-expect-error <description>` |
 | Lint directives | `// oxlint-disable-next-line`, `/* eslint-enable */` |
 | One-line JSDoc type | `/** @type {import('next').NextConfig} */` |
+
+Comment markers inside strings, template literals and regex literals are not comments.
+In `.tsx` and `.jsx` files, JSX text is not code: `//` and `/*` in it, such as a URL in
+`<p>https://example.com</p>`, are not comments. `{/* ... */}` inside JSX is a comment.
 
 Suppression directives (`oxlint-disable*`, `eslint-disable*`, `@ts-ignore`,
 `@ts-nocheck`) pass `check-comments` but fail `check-noqa`, so each one is reported

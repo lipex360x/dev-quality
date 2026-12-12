@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.1] - 2026-12-12
+
+### Fixed
+- `check-comments`: `//` and `/*` inside JSX text, such as a URL in `<p>https://example.com</p>`, are no longer reported as comments in `.tsx` and `.jsx` files (#10). `{/* ... */}` inside JSX and comments in normal code are still reported.
+- `check-abbrev`, `check-size` and `check-noqa`: JSX text in `.tsx` and `.jsx` files is no longer read as code (#10). Before, a URL, an apostrophe or a backtick in the text could hide the code after it. These checkers can now report problems that were hidden, for example a comment after a closing tag on the same line.
+
+---
+
 ## [v0.17.0] - 2026-12-12
 
 ### Added
