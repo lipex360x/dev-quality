@@ -136,9 +136,9 @@ Never use manual `git tag` / `git push` / `gh release create` — always use the
    uvx --from git+https://github.com/lipex360x/dev-quality@vX.Y.Z install-skill
    git -C ~/www/claude/.brain add skills/dev-quality
    git -C ~/www/claude/.brain commit -m "docs(dev-quality): sync skill with dev-quality vX.Y.Z"
-   git -C ~/www/claude/.brain push https://github.com/lipex360x/claude-brain.git HEAD
+   git -C ~/www/claude/.brain push
    ```
-   `install-skill` uses the path saved in `~/.config/dev-quality/skill_path` (`~/www/claude/.brain/skills`). `~/.claude/skills/dev-quality` is a symlink to that folder, so the loaded skill only changes after this step. Push `.brain` over HTTPS: the SSH key on this machine authenticates as another GitHub account. Stage only `skills/dev-quality`, never unrelated changes in `.brain`.
+   `install-skill` uses the path saved in `~/.config/dev-quality/skill_path` (`~/www/claude/.brain/skills`). `~/.claude/skills/dev-quality` is a symlink to that folder, so the loaded skill only changes after this step. Stage only `skills/dev-quality`, never unrelated changes in `.brain`.
 
 **The skill is consumed by multiple AI assistants — not just Claude.** The `install-skill` command exists precisely because users install it into whatever skills directory their tool uses (Claude Code, Cursor, Continue, custom). Therefore:
 - `SKILL.md` frontmatter must use only portable fields (`name`, `description`) — no `allowed-tools`, `user-invocable`, or other Claude-specific keys
