@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.2] - 2026-12-12
+
+### Fixed
+- `check-all`: a commit in a linked git worktree checks the same files as a run from the terminal (#20). Before, with the hook pointed at a subfolder (`args: [web]`), the `.gitignore` of the repository root was not read, so every file of `node_modules/` was checked. The file list now ignores `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE`, which git sets for a hook. A `.gitignore` inside the subfolder is no longer needed.
+
+---
+
 ## [v0.17.1] - 2026-12-12
 
 ### Fixed
