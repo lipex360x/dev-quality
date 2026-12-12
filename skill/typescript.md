@@ -17,6 +17,8 @@ When the project has TypeScript or JavaScript files, `check-all` runs these tool
 
 A tool missing from `node_modules/.bin/` shows `SKIP   not installed` in the summary. Install the project dependencies before trusting a clean result.
 
+A tool that fails shows `FAIL` with no number, and the total of the summary does not include it. Read the output of the tool above the summary to find the problems.
+
 ---
 
 ## Abbreviations in TypeScript

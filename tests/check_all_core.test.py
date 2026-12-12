@@ -318,6 +318,13 @@ def test_print_summary_result_fail_aggregates_total(capsys: pytest.CaptureFixtur
     assert "3" in lines[0]
 
 
+def test_print_summary_total_ignores_output_of_passing_tools(capsys: pytest.CaptureFixture[str]) -> None:
+    _print_summary({"check-abbrev": (False, 9), "check-noqa": (False, 4), "bandit": (True, 27), "pylint": (True, 5)})
+    rows = [line.split() for line in capsys.readouterr().out.splitlines()]
+    assert ["bandit", "PASS"] in rows
+    assert ["Result", "FAIL", "13", "issues"] in rows
+
+
 def test_user_cache_dir_returns_path_under_tmp() -> None:
     result = _user_cache_dir()
     assert result == Path(tempfile.gettempdir()) / "dev-quality"

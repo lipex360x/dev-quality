@@ -17,7 +17,7 @@ _TEST_DIRS = frozenset(["tests", "test", "__tests__"])
 _MIN_DUPLICATE_FILES = 2
 _NOT_INSTALLED = "not installed"
 
-Results = dict[str, tuple[bool, int | str]]
+Results = dict[str, tuple[bool, int | str | None]]
 
 
 def _is_test_file(path: Path) -> bool:
@@ -141,11 +141,13 @@ def _print_findings(findings: list[str]) -> None:
         print(finding)
 
 
-def _status(ok: bool, count: int | str) -> str:
+def _status(ok: bool, count: int | str | None) -> str:
     if isinstance(count, str):
         return f"SKIP   {count}"
     if ok:
         return "PASS"
+    if count is None:
+        return "FAIL"
     noun = "issue" if count == 1 else "issues"
     return f"FAIL   {count} {noun}"
 
@@ -161,13 +163,9 @@ def _print_summary(results: Results) -> None:
         print(f" {checker:<{label_width}} {_status(ok, count)}")
     print(separator)
     all_passed = all(ok for ok, _ in results.values())
-    total = sum(count for _, count in results.values() if isinstance(count, int))
-    if all_passed:
-        result_status = "PASS"
-    else:
-        noun = "issue" if total == 1 else "issues"
-        result_status = f"FAIL   {total} {noun}"
-    print(f" {'Result':<{label_width}} {result_status}")
+    failed_counts = [count for ok, count in results.values() if not ok and isinstance(count, int)]
+    total = sum(failed_counts) if failed_counts else None
+    print(f" {'Result':<{label_width}} {_status(all_passed, total)}")
     print(separator)
 
 
@@ -356,10 +354,11 @@ def _run_node_tool(
         results[tool] = (True, _NOT_INSTALLED)
         return True
     code, output = _run([str(binary), *arguments], cwd=root)
-    findings = output.splitlines() if code != 0 else []
-    _print_findings(findings)
-    results[tool] = (code == 0, len(findings))
-    return code == 0
+    passed = code == 0
+    if not passed:
+        _print_findings(output.splitlines())
+    results[tool] = (passed, None)
+    return passed
 
 
 def _run_ts_checkers(
