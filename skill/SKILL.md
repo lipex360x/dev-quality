@@ -18,7 +18,7 @@ Run all checkers against a directory:
 | `check-all .` | Run all checkers against the current directory |
 | `check-all /path/to/project` | Run against a specific path |
 | `check-all --no-cache .` | Run without ruff/mypy cache |
-| `check-all --clear-cache` | Delete the cache at `/tmp/dev-quality/` and exit |
+| `check-all --clear-cache` | Delete the cache (`dev-quality/` in the system temp directory) and exit |
 
 Individual file checkers (accept one or more file paths):
 
@@ -28,15 +28,15 @@ Individual file checkers (accept one or more file paths):
 | `check-comments <files>` | Inline and block comments |
 | `check-noqa <files>` | Inline suppressions: `# noqa` and `# nosec` (Python); `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description (TypeScript) |
 | `check-repeated <files>` | Same value-derivation assignment (`name = pure_expr`, no function calls, container literals, or primitive literals) repeated > `max_line_repetitions` times within a file |
-| `check-size <files>` | File and function line limits |
+| `check-size <files>` | File and function line limits. Run on its own, it uses a function limit of 80 lines and does not read `.dev-quality.yaml` |
 | `check-complexity <files>` | Cyclomatic complexity of Bash functions |
 
 Directory checkers (accept a project root):
 
 | Command | What it checks |
 |---|---|
-| `check-bash-tests <root>` | Every `.sh` outside `hooks/` and `tests/` has a paired test |
-| `check-bash-logs <root>` | Every `.sh` outside `hooks/`, `tests/`, and `lib/` calls `log::init_script` |
+| `check-bash-tests <root>` | Every `.sh` under `scripts/bash/`, outside `hooks/` and `tests/`, has a paired test |
+| `check-bash-logs <root>` | Every `.sh` under `scripts/bash/`, outside `hooks/`, `tests/`, and `lib/`, calls `log::init_script` |
 
 Skill installer:
 
@@ -176,11 +176,7 @@ done
 
 ## Comments
 
-No comments in source files. The only universal exception:
-
-| Allowed | Example |
-|---------|---------|
-| Shebang | `#!/usr/bin/env bash` |
+No comments in source files. A shebang is allowed in Bash, TypeScript and JavaScript files, but `check-comments` reports it in a `.py` file.
 
 For language-specific comment exceptions, see `./python.md`, `./bash.md` or `./typescript.md`.
 

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.3] - 2026-12-12
+
+### Fixed
+- Skill: the rules now say what the checkers do. No checker changed.
+  - `python.md`: a shebang and `# pragma: no cover` are reported by `check-comments`. `check-all` does not read `per-file-ignores` or `[tool.bandit]` from `pyproject.toml`. S101, S603 and S607 are ignored in every file. `python_version` is passed to mypy only.
+  - `bash.md`: test pairing and log checks apply only under `scripts/bash/`, and the tests are in `scripts/bash/tests/`. The text shows how the complexity is counted, and no longer says that a `case` lowers it.
+  - `SKILL.md`: `check-size` on its own uses a function limit of 80 lines. The cache is in the system temp directory, which is not always `/tmp`.
+
+---
+
 ## [v0.17.2] - 2026-12-12
 
 ### Fixed

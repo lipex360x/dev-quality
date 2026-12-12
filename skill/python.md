@@ -15,7 +15,7 @@ Applies to `.py` files only. General rules (TDD, abbreviations, comments, size l
 | `SIM` | Simplifiable code |
 | `RET` | Return statement cleanup |
 | `C` | McCabe complexity |
-| `S` | Security — S101/S603/S607 suppressed in test files |
+| `S` | Security. S101, S603 and S607 are ignored in every file |
 | `N` | Naming conventions |
 | `PLR2004` | Magic number comparisons — suppressed in test files |
 
@@ -38,15 +38,17 @@ In addition to the core allowlist (`SKILL.md`), these are always permitted in Py
 
 ## Comment exceptions (Python)
 
-In addition to shebangs, these are the only allowed comments in `.py` files:
+These are the only allowed comments in `.py` files:
 
 | Allowed | Example |
 |---------|---------|
 | Type-checker suppressions | `# type: ignore[attr-defined]` |
-| Coverage exclusions | `# pragma: no cover` |
+| Pyright directives | `# pyright: basic` |
 | PEP 723 script blocks | `# /// script` … `# ///` |
 
-**`# noqa` and `# nosec` are not allowed inline.** If a linter rule fires on unavoidable code, add it to `per-file-ignores` in `pyproject.toml` instead.
+A shebang and `# pragma: no cover` are reported as comments. Run scripts with `python <file>` or `uv run <file>`, and set coverage exclusions in `[tool.coverage.report] exclude_lines` of `pyproject.toml`.
+
+**`# noqa` and `# nosec` are not allowed inline.** `check-all` does not read `per-file-ignores` or `[tool.bandit]` from `pyproject.toml`, so there is no per-file exception for a ruff or bandit rule. Change the code so that the rule does not fire. The last resort is `skip` in `.dev-quality.yaml`, which turns off the whole tool.
 
 ---
 
@@ -54,7 +56,7 @@ In addition to shebangs, these are the only allowed comments in `.py` files:
 
 | Key | Default | Description |
 |---|---|---|
-| `python_version` | `"3.11"` | Target version passed to ruff and mypy |
+| `python_version` | `"3.11"` | Target version passed to mypy |
 | `min_duplicate_lines` | `6` | Minimum lines of similarity to flag as duplicate (`check-duplicate`) |
 
 ---
@@ -73,10 +75,11 @@ No `Any` unless unavoidable. Prefer `object` for genuinely unknown types.
 
 ## Naming (pylint C0103)
 
-- Variables and arguments: `snake_case`, minimum 3 characters
+- Variables and arguments: `snake_case`, minimum 3 characters (`check-abbrev`)
+- Module constants: `UPPER_CASE`
 - Always allowed short names: `i`, `j`, `k`, `_`, `id`, `ok`
-- Functions: `snake_case`, minimum 3 characters
-- Classes: `PascalCase`, minimum 3 characters
+- Functions: `snake_case`, minimum 3 characters (`check-abbrev`)
+- Classes: `PascalCase`
 
 ---
 

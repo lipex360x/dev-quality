@@ -26,21 +26,24 @@ In addition to shebangs, these are the only allowed comments in `.sh` files:
 
 Maximum cyclomatic complexity per function: **6** (default; override with `max_complexity` in `.dev-quality.yaml`).
 
+Each function starts at 1. Each line that starts with `if`, `elif`, `for`, `while` or `until` adds 1, and each `;;` of a `case` adds 1. A `case` does not score lower than an `if/elif` chain.
+
 Reduce complexity by:
 - Extracting nested conditions into named helper functions
-- Replacing `if/elif` chains with `case` statements
 - Keeping each function to one decision path
 
 ---
 
 ## Test pairing
 
-Every `.sh` outside `hooks/` and `tests/` must have a paired test file.
+Every `.sh` under `scripts/bash/`, outside `hooks/` and `tests/`, must have a paired test file in `scripts/bash/tests/`. The name of the script is enough: subfolders do not change the path of the test.
 
 ```
-scripts/deploy.sh       → tests/deploy.test.sh
-scripts/setup.sh        → tests/setup.test.sh
+scripts/bash/deploy.sh        → scripts/bash/tests/deploy.test.sh
+scripts/bash/server/setup.sh  → scripts/bash/tests/setup.test.sh
 ```
+
+Scripts in other folders are not checked.
 
 Create the test file before the script file (TDD).
 
@@ -48,7 +51,7 @@ Create the test file before the script file (TDD).
 
 ## Log initialisation
 
-Every `.sh` outside `hooks/`, `tests/`, and `lib/` must call `log::init_script` near the top of the file.
+Every `.sh` under `scripts/bash/`, outside `hooks/`, `tests/`, and `lib/`, must call `log::init_script` near the top of the file.
 
 ---
 
@@ -56,5 +59,5 @@ Every `.sh` outside `hooks/`, `tests/`, and `lib/` must call `log::init_script` 
 
 In addition to the Core self-audit (`SKILL.md`):
 
-5. Every new Bash script has a paired test file.
-6. Every new Bash script calls `log::init_script`.
+5. Every new Bash script under `scripts/bash/` has a paired test file.
+6. Every new Bash script under `scripts/bash/` calls `log::init_script`.
