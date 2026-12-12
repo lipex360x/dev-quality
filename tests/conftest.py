@@ -30,13 +30,17 @@ def _stub_collect(
     tmp_path: Path,
     python_names: Sequence[str] = (),
     shell_names: Sequence[str] = (),
+    typescript_names: Sequence[str] = (),
 ) -> Callable[[Path, frozenset[str]], list[Path]]:
     py_files = [tmp_path / name for name in python_names]
     sh_files = [tmp_path / name for name in shell_names]
+    ts_files = [tmp_path / name for name in typescript_names]
 
     def stub(root: Path, suffixes: frozenset[str]) -> list[Path]:
         if ".py" in suffixes:
             return list(py_files)
+        if ".ts" in suffixes:
+            return list(ts_files)
         return list(sh_files)
 
     return stub
