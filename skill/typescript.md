@@ -10,9 +10,8 @@ When the project has TypeScript or JavaScript files, `check-all` runs these tool
 
 | Tool | What it checks |
 |------|----------------|
-| `tsc --noEmit` | Type errors (needs `tsconfig.json`) |
-| `eslint` | Lint rules from the project's `eslint.config` |
-| `prettier --check` | Formatting |
+| `oxlint --type-aware --type-check` | Lint rules from `.oxlintrc.json`, type-aware rules and TypeScript compiler errors (type flags only when `tsconfig.json` exists) |
+| `oxfmt --check` | Formatting of the whole project (TS, JS, CSS, JSON, Markdown) |
 | `knip` | Unused files, exports and dependencies |
 | `jscpd` | Duplicate code in Python, Bash, TypeScript and JavaScript (replaces `check-duplicate`) |
 
@@ -48,7 +47,7 @@ In addition to shebangs, these are the only allowed comments:
 |---------|---------|
 | Triple-slash directives | `/// <reference types="next" />` |
 | TypeScript directives | `// @ts-check`, `// @ts-expect-error <description>` |
-| ESLint directives | `// eslint-disable-next-line`, `/* eslint-enable */` |
+| Lint directives | `// oxlint-disable-next-line`, `/* eslint-enable */` |
 | One-line JSDoc type | `/** @type {import('next').NextConfig} */` |
 
 Comment markers inside strings, template literals and regex literals are not comments.
@@ -59,11 +58,12 @@ Comment markers inside strings, template literals and regex literals are not com
 
 `check-noqa` rejects:
 
+- `oxlint-disable`, `oxlint-disable-line`, `oxlint-disable-next-line`
 - `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line`
 - `@ts-ignore`, `@ts-nocheck`
 - `@ts-expect-error` without a description
 
-Put legitimate exceptions in the per-file config of `eslint.config`. When a type error cannot be fixed, use `@ts-expect-error` with a description of the reason:
+Put legitimate exceptions in the `overrides` of `.oxlintrc.json`. When a type error cannot be fixed, use `@ts-expect-error` with a description of the reason:
 
 ```ts
 // @ts-expect-error vendor types miss the two-argument overload
@@ -92,7 +92,7 @@ A TypeScript line counts as a value-derivation assignment when it declares (`con
 |-----|---------|--------|
 | `min_duplicate_lines` | `6` | Minimum lines for `jscpd` to report a clone |
 
-Skip names: `tsc`, `eslint`, `prettier`, `knip`, `jscpd`.
+Skip names: `oxlint`, `oxfmt`, `knip`, `jscpd`.
 
 ---
 
@@ -106,6 +106,6 @@ Skip names: `tsc`, `eslint`, `prettier`, `knip`, `jscpd`.
 
 In addition to the Core self-audit (`SKILL.md`):
 
-5. No `eslint-disable`, `@ts-ignore` or `@ts-nocheck`; every `@ts-expect-error` has a description.
+5. No `oxlint-disable`, `eslint-disable`, `@ts-ignore` or `@ts-nocheck`; every `@ts-expect-error` has a description.
 6. Callback and `catch` parameters use full names.
-7. `tsc`, `eslint`, `prettier`, `knip` and `jscpd` pass, and none of them shows `SKIP`.
+7. `oxlint`, `oxfmt`, `knip` and `jscpd` pass, and none of them shows `SKIP`.
