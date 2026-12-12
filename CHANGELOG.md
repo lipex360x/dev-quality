@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.16.2] - 2026-12-12
+
+### Fixed
+- `check-all`: the total in the summary adds only the rows that failed (#11). Before, it also added the output lines of tools that passed, such as the bandit report and the pylint score.
+- `check-all`: a failing Node tool (`oxlint`, `oxfmt`, `knip`, `jscpd`) shows `FAIL` with no number (#11). The number was a count of output lines, not of findings. When only Node tools fail, the result row also shows `FAIL` with no number. The output of the tool is still printed above the summary.
+
+---
+
 ## [v0.16.1] - 2026-12-12
 
 ### Fixed

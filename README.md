@@ -348,6 +348,7 @@ skip:
 - **Missing Node tools are visible** — a TypeScript tool not installed in `node_modules/.bin/` shows `SKIP   not installed` in the summary instead of passing silently.
 - **Progress as it runs** — each checker prints findings immediately; a `Scanning ...` message appears at start so the terminal is never silent.
 - **No side effects** — caches go to the system temp directory, never to the target project.
+- **Node tools show no count**: a failing `oxlint`, `oxfmt`, `knip` or `jscpd` shows `FAIL` with no number. Read its output above the summary for the details. The total adds only the numbers shown in the failing rows.
 - **Summary at the end** — per-checker status table followed by the running version, cache location, and management options:
 
 ```

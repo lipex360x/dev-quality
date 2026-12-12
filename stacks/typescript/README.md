@@ -97,6 +97,9 @@ so a project without installed dependencies does not look clean:
  jscpd              SKIP   not installed
 ```
 
+A tool that fails shows `FAIL` with no number, and the total of the summary does not
+include it. The output of the tool is printed above the summary.
+
 `oxlint` and `oxfmt` write no cache files, so `--no-cache` changes nothing for them.
 
 ### 4. Add pre-commit hooks

@@ -101,21 +101,58 @@ def test_main_oxlint_without_tsconfig_skips_type_flags(tmp_path: Path, monkeypat
     assert _command_for(mock_run, "oxlint")[1:] == [str(tmp_path / "src/page.ts")]
 
 
-def test_main_exits_1_when_node_tool_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def _summary_rows(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    outcomes: dict[str, tuple[int, str]],
+) -> tuple[int, list[list[str]]]:
     _install(tmp_path)
-    failure = MagicMock(returncode=1, stdout="src/page.ts:1:1: error eslint(no-unused-vars)", stderr="")
 
     def run(command: list[str], **_: object) -> MagicMock:
-        return failure if command[0].endswith("/oxlint") else _ok()
+        code, output = outcomes.get(Path(command[0]).name, (0, ""))
+        return MagicMock(returncode=code, stdout=output, stderr="")
 
     monkeypatch.setattr(sys, "argv", ["check-all", str(tmp_path)])
+    stub = _stub_collect(tmp_path, python_names=["one.py"], typescript_names=["src/page.ts"])
     with (
-        patch("check_all._collect", side_effect=_stub_collect(tmp_path, typescript_names=["src/page.ts"])),
+        patch("check_all._collect", side_effect=stub),
         patch("subprocess.run", side_effect=run),
         pytest.raises(SystemExit) as raised,
     ):
         main()
-    assert raised.value.code == 1
+    return int(raised.value.code or 0), [line.split() for line in capsys.readouterr().out.splitlines()]
+
+
+@pytest.mark.parametrize("tool", _NODE_TOOLS)
+def test_main_failing_node_tool_shows_fail_without_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tool: str
+) -> None:
+    report = "Unused files (1)\nsrc/page.ts\n\nDone"
+    code, rows = _summary_rows(tmp_path, monkeypatch, capsys, {tool: (1, report)})
+    assert code == 1
+    assert [tool, "FAIL"] in rows
+    assert ["Result", "FAIL"] in rows
+    assert ["src/page.ts"] in rows
+
+
+def test_main_total_equals_sum_of_failing_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    outcomes = {
+        "check-abbrev": (1, "ABBREV:one.py:1:ext\nABBREV:one.py:2:ext"),
+        "check-size": (1, "SIZE:one.py:900"),
+        "bandit": (0, "Run started\n\nNo issues identified."),
+        "pylint": (0, "Your code has been rated at 10.00/10"),
+        "knip": (1, "Unused files (1)\nsrc/page.ts"),
+    }
+    code, rows = _summary_rows(tmp_path, monkeypatch, capsys, outcomes)
+    assert code == 1
+    assert ["check-abbrev", "FAIL", "2", "issues"] in rows
+    assert ["check-size", "FAIL", "1", "issue"] in rows
+    assert ["bandit", "PASS"] in rows
+    assert ["knip", "FAIL"] in rows
+    assert ["Result", "FAIL", "3", "issues"] in rows
 
 
 def test_main_missing_binaries_show_skip(
