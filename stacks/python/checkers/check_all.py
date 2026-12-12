@@ -10,10 +10,14 @@ from pathlib import Path
 
 import yaml
 from install_skill import main as _install_skill_main
+from ts_source import TS_SUFFIXES
 
-_SKIP_DIRS = frozenset(["__pycache__", ".venv", ".git", "node_modules"])
-_TEST_DIRS = frozenset(["tests", "test"])
+_SKIP_DIRS = frozenset(["__pycache__", ".venv", ".git", "node_modules", ".next", "dist", "build", "coverage"])
+_TEST_DIRS = frozenset(["tests", "test", "__tests__"])
 _MIN_DUPLICATE_FILES = 2
+_NOT_INSTALLED = "not installed"
+
+Results = dict[str, tuple[bool, int | str]]
 
 
 def _is_test_file(path: Path) -> bool:
@@ -22,6 +26,8 @@ def _is_test_file(path: Path) -> bool:
         any(part in _TEST_DIRS for part in path.parts)
         or name.startswith("test_")
         or name.endswith("_test.py")
+        or ".test." in name
+        or ".spec." in name
         or name == "conftest.py"
     )
 
@@ -96,9 +102,9 @@ def _load_config(root: Path) -> dict[str, object]:
     return yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
 
 
-def _run(command: list[str], extra_env: dict[str, str] | None = None) -> tuple[int, str]:
+def _run(command: list[str], extra_env: dict[str, str] | None = None, cwd: Path | None = None) -> tuple[int, str]:
     run_env = {**os.environ, **extra_env} if extra_env else None
-    result = subprocess.run(command, capture_output=True, text=True, env=run_env)
+    result = subprocess.run(command, capture_output=True, text=True, env=run_env, cwd=cwd)
     combined = (result.stdout + result.stderr).strip()
     return result.returncode, combined
 
@@ -134,7 +140,16 @@ def _print_findings(findings: list[str]) -> None:
         print(finding)
 
 
-def _print_summary(results: dict[str, tuple[bool, int]]) -> None:
+def _status(ok: bool, count: int | str) -> str:
+    if isinstance(count, str):
+        return f"SKIP   {count}"
+    if ok:
+        return "PASS"
+    noun = "issue" if count == 1 else "issues"
+    return f"FAIL   {count} {noun}"
+
+
+def _print_summary(results: Results) -> None:
     if not results:
         return
     label_width = max(len(k) for k in results) + 2
@@ -142,15 +157,10 @@ def _print_summary(results: dict[str, tuple[bool, int]]) -> None:
     print()
     print(separator)
     for checker, (ok, count) in results.items():
-        if ok:
-            status = "PASS"
-        else:
-            noun = "issue" if count == 1 else "issues"
-            status = f"FAIL   {count} {noun}"
-        print(f" {checker:<{label_width}} {status}")
+        print(f" {checker:<{label_width}} {_status(ok, count)}")
     print(separator)
     all_passed = all(ok for ok, _ in results.values())
-    total = sum(count for _, count in results.values())
+    total = sum(count for _, count in results.values() if isinstance(count, int))
     if all_passed:
         result_status = "PASS"
     else:
@@ -175,7 +185,7 @@ def _run_custom_file_checkers(
     all_files: list[Path],
     skip: set[str],
     checker_envs: dict[str, dict[str, str]],
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     passed = True
     for checker in _CUSTOM_FILE_CHECKERS:
@@ -192,7 +202,7 @@ def _run_custom_file_checkers(
 def _run_custom_dir_checkers(
     root: Path,
     skip: set[str],
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     passed = True
     for checker in _CUSTOM_DIR_CHECKERS:
@@ -211,7 +221,7 @@ def _run_ruff(
     skip: set[str],
     ruff_cache: list[str],
     line_length: str,
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     if "ruff" in skip:
         return True
@@ -260,8 +270,7 @@ def _run_py_checkers(
     mypy_cache: list[str],
     line_length: str,
     python_version: str,
-    min_duplicate_lines: str,
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     passed = _run_ruff(py_files, skip, ruff_cache, line_length, results)
     if "mypy" not in skip:
@@ -305,7 +314,6 @@ def _run_py_checkers(
         results["pylint"] = (ok, len(findings))
         passed &= ok
 
-    passed &= _run_check_duplicate(py_files, skip, min_duplicate_lines, results)
     return passed
 
 
@@ -313,7 +321,7 @@ def _run_check_duplicate(
     py_files: list[Path],
     skip: set[str],
     min_duplicate_lines: str,
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     if "check-duplicate" in skip:
         return True
@@ -331,10 +339,75 @@ def _run_check_duplicate(
     return ok
 
 
+def _node_binary(root: Path, tool: str) -> Path | None:
+    binary = root / "node_modules" / ".bin" / tool
+    return binary if binary.exists() else None
+
+
+def _run_node_tool(
+    tool: str,
+    arguments: list[str],
+    root: Path,
+    results: Results,
+) -> bool:
+    binary = _node_binary(root, tool)
+    if binary is None:
+        results[tool] = (True, _NOT_INSTALLED)
+        return True
+    code, output = _run([str(binary), *arguments], cwd=root)
+    findings = output.splitlines() if code != 0 else []
+    _print_findings(findings)
+    results[tool] = (code == 0, len(findings))
+    return code == 0
+
+
+def _run_tsc(root: Path, skip: set[str], results: Results) -> bool:
+    if "tsc" in skip:
+        return True
+    if _node_binary(root, "tsc") is not None and not (root / "tsconfig.json").exists():
+        results["tsc"] = (True, "no tsconfig.json")
+        return True
+    return _run_node_tool("tsc", ["--noEmit", "-p", str(root)], root, results)
+
+
+def _run_ts_checkers(
+    root: Path,
+    ts_files: list[Path],
+    skip: set[str],
+    eslint_cache: list[str],
+    results: Results,
+) -> bool:
+    file_arguments = [str(file_path) for file_path in ts_files]
+    tools = {
+        "eslint": [*eslint_cache, *file_arguments],
+        "prettier": ["--check", "--log-level", "warn", *file_arguments],
+        "knip": ["--no-progress"],
+    }
+    passed = _run_tsc(root, skip, results)
+    for tool, arguments in tools.items():
+        if tool not in skip:
+            passed &= _run_node_tool(tool, arguments, root, results)
+    return passed
+
+
+def _run_jscpd(
+    root: Path,
+    source_files: list[Path],
+    skip: set[str],
+    min_duplicate_lines: str,
+    results: Results,
+) -> bool:
+    if "jscpd" in skip:
+        return True
+    prod_files = [str(file_path) for file_path in source_files if not _is_test_file(file_path)]
+    arguments = ["--min-lines", min_duplicate_lines, "--exit-code", "1", "--reporters", "console", *prod_files]
+    return _run_node_tool("jscpd", arguments, root, results)
+
+
 def _run_sh_checkers(
     sh_files: list[Path],
     skip: set[str],
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     if sh_files and "shellcheck" not in skip:
         findings: list[str] = []
@@ -348,7 +421,7 @@ def _run_sh_checkers(
 def _run_semgrep(
     root: Path,
     skip: set[str],
-    results: dict[str, tuple[bool, int]],
+    results: Results,
 ) -> bool:
     semgrep_conf = _semgrep_config(root)
     if semgrep_conf and "semgrep" not in skip and shutil.which("semgrep"):
@@ -441,17 +514,20 @@ def main() -> None:
     if no_cache:
         ruff_cache: list[str] = ["--no-cache"]
         mypy_cache: list[str] = ["--no-incremental"]
+        eslint_cache: list[str] = []
         cache_dir = None
     else:
         cache_dir = _user_cache_dir()
         ruff_cache = ["--cache-dir", str(cache_dir / "ruff")]
         mypy_cache = ["--cache-dir", str(cache_dir / "mypy")]
+        eslint_cache = ["--cache", "--cache-location", f"{cache_dir / 'eslint'}/"]
 
     py_files = _collect(root, frozenset([".py"]))
     sh_files = _collect(root, frozenset([".sh"]))
-    all_files = sorted(py_files + sh_files)
+    ts_files = _collect(root, TS_SUFFIXES)
+    all_files = sorted(py_files + sh_files + ts_files)
 
-    results: dict[str, tuple[bool, int]] = {}
+    results: Results = {}
     size_env = _build_size_env(config)
     complexity_env = {"CHECK_COMPLEXITY_MAX": max_complexity}
     abbrev_env = _build_abbrev_env(config)
@@ -466,9 +542,12 @@ def main() -> None:
     passed = _run_custom_file_checkers(all_files, skip, checker_envs, results)
     passed &= _run_custom_dir_checkers(root, skip, results)
     if py_files:
-        passed &= _run_py_checkers(
-            py_files, skip, ruff_cache, mypy_cache, line_length, python_version, min_duplicate_lines, results
-        )
+        passed &= _run_py_checkers(py_files, skip, ruff_cache, mypy_cache, line_length, python_version, results)
+    if ts_files:
+        passed &= _run_ts_checkers(root, ts_files, skip, eslint_cache, results)
+        passed &= _run_jscpd(root, all_files, skip, min_duplicate_lines, results)
+    else:
+        passed &= _run_check_duplicate(py_files, skip, min_duplicate_lines, results)
     passed &= _run_sh_checkers(sh_files, skip, results)
     passed &= _run_semgrep(root, skip, results)
 
