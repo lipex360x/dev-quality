@@ -121,6 +121,11 @@ repos:
       - id: check-all
 ```
 
+> [!NOTE]
+> If the first run fails with `Package 'dev-quality' requires a different Python`, set
+> `default_language_version` in `.pre-commit-config.yaml`:
+> see [the fix](../../README.md#error-requires-a-different-python).
+
 ### 5. Verify
 
 ```bash

@@ -158,6 +158,11 @@ The `oxlint` hook always runs with `--type-aware --type-check`, so it needs
 `tsconfig.json` and `oxlint-tsgolint`. A JavaScript-only project uses `check-all`
 instead.
 
+> [!NOTE]
+> If the first run fails with `Package 'dev-quality' requires a different Python`, set
+> `default_language_version` in `.pre-commit-config.yaml`:
+> see [the fix](../../README.md#error-requires-a-different-python).
+
 ### 5. Node project in a subfolder
 
 Use this setup when `package.json` is not at the root of the git repository:

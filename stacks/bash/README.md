@@ -36,6 +36,11 @@ repos:
 
 `check-all` includes shellcheck and all bash checkers automatically.
 
+> [!NOTE]
+> If the first run fails with `Package 'dev-quality' requires a different Python`, set
+> `default_language_version` in `.pre-commit-config.yaml`:
+> see [the fix](../../README.md#error-requires-a-different-python).
+
 ### 2. Run on demand
 
 ```bash
