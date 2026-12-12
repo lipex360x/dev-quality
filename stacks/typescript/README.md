@@ -135,7 +135,8 @@ Set `require_node_tools: true` (see step 3), so that the hook blocks the commit 
 
 Or pick individual hooks. The Node hooks use `language: system` and run
 `node_modules/.bin/<tool>`, so they use the project's own versions and configs.
-Run `npm install` before `pre-commit run`.
+Run `npm install` before `pre-commit run`. The Node hooks need the Node project at the
+repository root. When it is in a subfolder, see step 5.
 
 ```yaml
 repos:
@@ -157,7 +158,72 @@ The `oxlint` hook always runs with `--type-aware --type-check`, so it needs
 `tsconfig.json` and `oxlint-tsgolint`. A JavaScript-only project uses `check-all`
 instead.
 
-### 5. Skip tools
+### 5. Node project in a subfolder
+
+Use this setup when `package.json` is not at the root of the git repository:
+
+```
+repo/
+  .pre-commit-config.yaml
+  scripts/legacy.py
+  web/
+    .dev-quality.yaml
+    .gitignore
+    .oxfmtrc.json
+    .oxlintrc.json
+    package.json
+    tsconfig.json
+    node_modules/
+    src/
+```
+
+pre-commit runs every hook from the repository root, and `check-all` looks for
+`node_modules/.bin/` and `tsconfig.json` only in the folder that it checks. Without the
+folder name, it does not find the Node tools in `web/`.
+
+1. Do steps 1 and 2 inside `web/`.
+2. Create `web/.dev-quality.yaml`. `check-all` reads the file from the folder that it
+   checks, so a `.dev-quality.yaml` at the repository root has no effect here:
+
+   ```yaml
+   require_node_tools: true
+   ```
+
+3. Add `node_modules/` to `web/.gitignore`, also when the `.gitignore` at the repository
+   root has it. In a commit from a linked git worktree, only the file in `web/` is read.
+   Without it, `check-all` checks the files inside `node_modules/`.
+4. In `.pre-commit-config.yaml`, at the repository root, pass the folder to the `check-all`
+   hook with `args`:
+
+   ```yaml
+   repos:
+     - repo: https://github.com/lipex360x/dev-quality
+       rev: v0.17.1
+       hooks:
+         - id: check-all
+           args: [web]
+   ```
+
+5. Run `pre-commit run --all-files --verbose` from the repository root. The output starts
+   with `Scanning /path/to/repo/web ...`, and the summary has a row for `oxlint`, `oxfmt`,
+   `knip` and `jscpd`.
+
+On demand, pass the same folder:
+
+```bash
+uvx --from git+https://github.com/lipex360x/dev-quality check-all web
+```
+
+Limits of this setup:
+
+- Files outside `web/` are not checked. In the example, `scripts/legacy.py` is not checked.
+  To check them, add the shared hooks that you need, such as `check-abbrev`, with
+  `exclude: ^web/`.
+- The individual hooks `oxlint`, `oxfmt`, `knip` and `jscpd` do not work. They run
+  `node_modules/.bin/<tool>` from the repository root and fail with
+  ``Executable `node_modules/.bin/oxlint` not found``. Use `check-all` with `args`.
+
+### 6. Skip tools
 
 Add to `.dev-quality.yaml` at the project root:
 
