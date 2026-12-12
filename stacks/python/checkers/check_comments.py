@@ -17,7 +17,7 @@ _TS_ALLOWED_RE = re.compile(
     r"^(?:#!"
     r"|///\s*<(?:reference|amd-module|amd-dependency)\b"
     r"|//\s*@ts-(?:check|nocheck|ignore|expect-error)\b"
-    r"|(?://|/\*)\s*eslint-(?:disable|enable)(?:-next-line|-line)?\b"
+    r"|(?://|/\*)\s*(?:eslint|oxlint)-(?:disable|enable)(?:-next-line|-line)?\b"
     r"|/\*\*\s*@type\s*\{[^\n]*\}\s*\*/$)"
 )
 

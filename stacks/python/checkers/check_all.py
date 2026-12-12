@@ -361,29 +361,19 @@ def _run_node_tool(
     return code == 0
 
 
-def _run_tsc(root: Path, skip: set[str], results: Results) -> bool:
-    if "tsc" in skip:
-        return True
-    if _node_binary(root, "tsc") is not None and not (root / "tsconfig.json").exists():
-        results["tsc"] = (True, "no tsconfig.json")
-        return True
-    return _run_node_tool("tsc", ["--noEmit", "-p", str(root)], root, results)
-
-
 def _run_ts_checkers(
     root: Path,
     ts_files: list[Path],
     skip: set[str],
-    eslint_cache: list[str],
     results: Results,
 ) -> bool:
-    file_arguments = [str(file_path) for file_path in ts_files]
+    type_flags = ["--type-aware", "--type-check"] if (root / "tsconfig.json").exists() else []
     tools = {
-        "eslint": [*eslint_cache, *file_arguments],
-        "prettier": ["--check", "--log-level", "warn", *file_arguments],
+        "oxlint": [*type_flags, *[str(file_path) for file_path in ts_files]],
+        "oxfmt": ["--check"],
         "knip": ["--no-progress"],
     }
-    passed = _run_tsc(root, skip, results)
+    passed = True
     for tool, arguments in tools.items():
         if tool not in skip:
             passed &= _run_node_tool(tool, arguments, root, results)
@@ -514,13 +504,11 @@ def main() -> None:
     if no_cache:
         ruff_cache: list[str] = ["--no-cache"]
         mypy_cache: list[str] = ["--no-incremental"]
-        eslint_cache: list[str] = []
         cache_dir = None
     else:
         cache_dir = _user_cache_dir()
         ruff_cache = ["--cache-dir", str(cache_dir / "ruff")]
         mypy_cache = ["--cache-dir", str(cache_dir / "mypy")]
-        eslint_cache = ["--cache", "--cache-location", f"{cache_dir / 'eslint'}/"]
 
     py_files = _collect(root, frozenset([".py"]))
     sh_files = _collect(root, frozenset([".sh"]))
@@ -544,7 +532,7 @@ def main() -> None:
     if py_files:
         passed &= _run_py_checkers(py_files, skip, ruff_cache, mypy_cache, line_length, python_version, results)
     if ts_files:
-        passed &= _run_ts_checkers(root, ts_files, skip, eslint_cache, results)
+        passed &= _run_ts_checkers(root, ts_files, skip, results)
         passed &= _run_jscpd(root, all_files, skip, min_duplicate_lines, results)
     else:
         passed &= _run_check_duplicate(py_files, skip, min_duplicate_lines, results)

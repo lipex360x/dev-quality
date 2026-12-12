@@ -8,7 +8,7 @@ import yaml
 
 _HOOKS_FILE = Path(__file__).parent.parent / ".pre-commit-hooks.yaml"
 _TS_TYPES = {"ts", "tsx", "javascript", "jsx"}
-_NODE_TOOLS = ("tsc", "eslint", "prettier", "knip", "jscpd")
+_NODE_TOOLS = ("oxlint", "oxfmt", "knip", "jscpd")
 
 
 def _hooks() -> dict[str, dict[str, Any]]:
@@ -33,9 +33,18 @@ def test_node_hook_runs_project_binary(tool: str) -> None:
     assert str(hook["entry"]).startswith(f"node_modules/.bin/{tool}")
 
 
-@pytest.mark.parametrize("tool", ["tsc", "knip", "jscpd"])
+@pytest.mark.parametrize("tool", ["oxfmt", "knip", "jscpd"])
 def test_project_wide_node_hooks_do_not_receive_filenames(tool: str) -> None:
     assert _hooks()[tool]["pass_filenames"] is False
+
+
+def test_oxlint_hook_checks_types() -> None:
+    assert _hooks()["oxlint"]["entry"] == "node_modules/.bin/oxlint --type-aware --type-check"
+
+
+@pytest.mark.parametrize("removed", ["tsc", "eslint", "prettier"])
+def test_replaced_node_hooks_are_gone(removed: str) -> None:
+    assert removed not in _hooks()
 
 
 def test_jscpd_hook_covers_every_stack() -> None:

@@ -21,7 +21,7 @@
 
 - id: check-noqa
   name: Check inline suppressions
-  description: Rejects inline suppressions (# noqa, # nosec, eslint-disable, @ts-ignore, @ts-nocheck) — use per-file config instead
+  description: Rejects inline suppressions (# noqa, # nosec, eslint-disable, oxlint-disable, @ts-ignore, @ts-nocheck) — use per-file config instead
   entry: check-noqa
   language: python
   types_or: [python, ts, tsx, javascript, jsx]
@@ -64,26 +64,19 @@
   pass_filenames: false
   types_or: [python, shell, ts, tsx, javascript, jsx]
 
-- id: tsc
-  name: TypeScript type check
-  description: Runs tsc --noEmit from the project's node_modules
-  entry: node_modules/.bin/tsc --noEmit
-  language: system
-  pass_filenames: false
-  types_or: [ts, tsx]
-
-- id: eslint
-  name: ESLint
-  description: Runs eslint from the project's node_modules with the project's eslint.config
-  entry: node_modules/.bin/eslint
+- id: oxlint
+  name: Oxlint
+  description: Runs oxlint with type-aware rules and TypeScript type checking from the project's node_modules
+  entry: node_modules/.bin/oxlint --type-aware --type-check
   language: system
   types_or: [ts, tsx, javascript, jsx]
 
-- id: prettier
-  name: Prettier check
-  description: Runs prettier --check from the project's node_modules
-  entry: node_modules/.bin/prettier --check
+- id: oxfmt
+  name: Oxfmt check
+  description: Runs oxfmt --check on the whole project from the project's node_modules
+  entry: node_modules/.bin/oxfmt --check
   language: system
+  pass_filenames: false
   types_or: [ts, tsx, javascript, jsx]
 
 - id: knip
