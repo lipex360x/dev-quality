@@ -131,7 +131,7 @@ repos:
 ```
 
 Set `require_node_tools: true` (see step 3), so that the hook blocks the commit when
-`node_modules/` does not exist.
+`node_modules/` does not exist. The hook runs only when the commit has source files.
 
 Or pick individual hooks. The Node hooks use `language: system` and run
 `node_modules/.bin/<tool>`, so they use the project's own versions and configs.
