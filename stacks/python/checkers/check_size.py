@@ -6,8 +6,10 @@ import re
 import sys
 from pathlib import Path
 
+from ts_source import find_functions, is_typescript, line_at, mask
+
 _FUNC_RE = re.compile(r"^([a-zA-Z_][a-zA-Z0-9_]*)\s*\(\s*\)|^function\s+([a-zA-Z_][a-zA-Z0-9_]*)")
-_TEST_DIRS = frozenset(["tests", "test"])
+_TEST_DIRS = frozenset(["tests", "test", "__tests__"])
 
 
 def _is_test_file(path: Path) -> bool:
@@ -16,7 +18,8 @@ def _is_test_file(path: Path) -> bool:
         any(part in _TEST_DIRS for part in path.parts)
         or name.startswith("test_")
         or name.endswith("_test.py")
-        or name.endswith(".test.py")
+        or ".test." in name
+        or ".spec." in name
         or name == "conftest.py"
     )
 
@@ -95,7 +98,31 @@ def _check_bash(path: Path, max_file: int, max_func: int) -> list[str]:
     return findings + _bash_func_findings(path, lines, max_func)
 
 
+def _ts_func_findings(path: Path, code: str, max_func: int) -> list[str]:
+    findings: list[str] = []
+    for function in find_functions(code):
+        if function.end is None:
+            continue
+        start_line = line_at(code, function.start)
+        func_lines = line_at(code, function.end) - start_line + 1
+        if func_lines > max_func:
+            findings.append(f"FUNC_TOO_LONG:{path}:{start_line}:{function.name}:{func_lines}")
+    return findings
+
+
+def _check_typescript(path: Path, max_file: int, max_func: int) -> list[str]:
+    try:
+        source = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        return [f"READ_ERROR:{path}:{error}"]
+    line_count = len(source.splitlines())
+    file_findings = [f"FILE_TOO_LONG:{path}:{line_count}"] if line_count > max_file else []
+    return file_findings + _ts_func_findings(path, mask(source).code, max_func)
+
+
 def _scan_file(file_path: Path, max_file: int, max_func: int) -> list[str]:
+    if is_typescript(file_path):
+        return _check_typescript(file_path, max_file, max_func)
     if file_path.suffix == ".sh":
         return _check_bash(file_path, max_file, max_func)
     return _check_python(file_path, max_file, max_func)

@@ -198,9 +198,11 @@ def is_gitignore_configured(project: Path) -> bool:
     gitignore = project / ".gitignore"
     ...
 
+
 def generate_gitignore(project: Path) -> None:
     gitignore = project / ".gitignore"
     ...
+
 
 def remove_gitignore(project: Path) -> None:
     gitignore = project / ".gitignore"

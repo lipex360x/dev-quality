@@ -6,11 +6,20 @@ import sys
 import tokenize
 from pathlib import Path
 
+from ts_source import is_typescript, mask
+
 _PY_ALLOWED_RE = re.compile(r"^\s*#\s*(type:\s*ignore|noqa|pyright:)", re.IGNORECASE)
 _BASH_SHEBANG_RE = re.compile(r"^#!")
 _BASH_SHELLCHECK_RE = re.compile(r"^\s*#\s*shellcheck\b")
 _PEP723_START_RE = re.compile(r"^#\s*///\s+\w+")
 _PEP723_END_RE = re.compile(r"^#\s*///\s*$")
+_TS_ALLOWED_RE = re.compile(
+    r"^(?:#!"
+    r"|///\s*<(?:reference|amd-module|amd-dependency)\b"
+    r"|//\s*@ts-(?:check|nocheck|ignore|expect-error)\b"
+    r"|(?://|/\*)\s*eslint-(?:disable|enable)(?:-next-line|-line)?\b"
+    r"|/\*\*\s*@type\s*\{[^\n]*\}\s*\*/$)"
+)
 
 
 def _pep723_block_lines(source: str) -> frozenset[int]:
@@ -64,7 +73,21 @@ def check_bash_file(path: Path) -> list[str]:
     return findings
 
 
+def check_typescript_file(path: Path) -> list[str]:
+    try:
+        source = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        return [f"PARSE_ERROR:{path}:{error}"]
+    return [
+        f"COMMENT:{path}:{comment.line}:{comment.text.splitlines()[0]}"
+        for comment in mask(source).comments
+        if not _TS_ALLOWED_RE.match(comment.text)
+    ]
+
+
 def _scan_file(file_path: Path) -> list[str]:
+    if is_typescript(file_path):
+        return check_typescript_file(file_path)
     if file_path.suffix == ".sh":
         return check_bash_file(file_path)
     return check_python_file(file_path)

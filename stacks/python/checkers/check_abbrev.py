@@ -7,6 +7,15 @@ import sys
 from pathlib import Path
 
 import yaml
+from ts_source import (
+    arrow_parameter_names,
+    declared_names,
+    find_functions,
+    is_typescript,
+    line_at,
+    mask,
+    parameter_names,
+)
 
 _DEFAULT_DENYLIST: frozenset[str] = frozenset(
     [
@@ -224,6 +233,34 @@ def _check_bash_file(
     return findings
 
 
+def _typescript_names(code: str) -> list[tuple[str, int]]:
+    names = declared_names(code) + arrow_parameter_names(code)
+    for function in find_functions(code):
+        if function.kind in ("function", "method"):
+            names.append((function.name, function.start))
+        if function.parameters is not None:
+            names.extend(parameter_names(code, *function.parameters))
+    return sorted(set(names), key=lambda entry: entry[1])
+
+
+def _check_typescript_file(
+    path: Path,
+    denylist: frozenset[str],
+    allowlist: frozenset[str],
+    min_length: int = _DEFAULT_MIN_LENGTH,
+) -> list[str]:
+    try:
+        source = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as read_error:
+        return [f"PARSE_ERROR:{path}:{read_error}"]
+    code = mask(source).code
+    findings: list[str] = []
+    for name, offset in _typescript_names(code):
+        if _is_flagged(name, denylist, allowlist, min_length):
+            _flag(findings, path, line_at(code, offset), name)
+    return findings
+
+
 def _scan_file(
     file_path: Path,
     denylist: frozenset[str],
@@ -231,6 +268,8 @@ def _scan_file(
     lang_allowlists: dict[str, frozenset[str]],
     min_length: int = _DEFAULT_MIN_LENGTH,
 ) -> list[str]:
+    if is_typescript(file_path):
+        return _check_typescript_file(file_path, denylist, allowlist, min_length)
     if file_path.suffix == ".sh":
         return _check_bash_file(file_path, denylist, allowlist, lang_allowlists, min_length)
     return _check_file(file_path, denylist, allowlist, min_length)

@@ -6,7 +6,21 @@ import sys
 import tokenize
 from pathlib import Path
 
+from ts_source import is_typescript, mask
+
 _SUPPRESSION = re.compile(r"#\s*(noqa|nosec)\b")
+_TS_SUPPRESSION = re.compile(
+    r"^(?://|/\*)\s*(?:eslint-disable(?:-next-line|-line)?\b|@ts-(?:ignore|nocheck)\b"
+    r"|@ts-expect-error(?![\s:-]*\w))"
+)
+
+
+def _check_typescript(path: Path, source: str) -> list[str]:
+    return [
+        f"NOQA:{path}:{comment.line}:{comment.text.strip()}"
+        for comment in mask(source).comments
+        if _TS_SUPPRESSION.match(comment.text)
+    ]
 
 
 def check_file(path: Path) -> list[str]:
@@ -14,6 +28,12 @@ def check_file(path: Path) -> list[str]:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return []
+    if is_typescript(path):
+        return _check_typescript(path, source)
+    return _check_python(path, source)
+
+
+def _check_python(path: Path, source: str) -> list[str]:
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
     except tokenize.TokenError:
