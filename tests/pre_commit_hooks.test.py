@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+_HOOKS_FILE = Path(__file__).parent.parent / ".pre-commit-hooks.yaml"
+_TS_TYPES = {"ts", "tsx", "javascript", "jsx"}
+_NODE_TOOLS = ("tsc", "eslint", "prettier", "knip", "jscpd")
+
+
+def _hooks() -> dict[str, dict[str, Any]]:
+    return {hook["id"]: hook for hook in yaml.safe_load(_HOOKS_FILE.read_text(encoding="utf-8"))}
+
+
+@pytest.mark.parametrize("hook_id", ["check-abbrev", "check-comments", "check-size", "check-repeated", "check-all"])
+def test_shared_hooks_accept_python_shell_and_typescript(hook_id: str) -> None:
+    types = set(_hooks()[hook_id]["types_or"])
+    assert {"python", "shell"} | _TS_TYPES <= types
+
+
+def test_check_noqa_accepts_python_and_typescript() -> None:
+    types = set(_hooks()["check-noqa"]["types_or"])
+    assert {"python"} | _TS_TYPES <= types
+
+
+@pytest.mark.parametrize("tool", _NODE_TOOLS)
+def test_node_hook_runs_project_binary(tool: str) -> None:
+    hook = _hooks()[tool]
+    assert hook["language"] == "system"
+    assert str(hook["entry"]).startswith(f"node_modules/.bin/{tool}")
+
+
+@pytest.mark.parametrize("tool", ["tsc", "knip", "jscpd"])
+def test_project_wide_node_hooks_do_not_receive_filenames(tool: str) -> None:
+    assert _hooks()[tool]["pass_filenames"] is False
+
+
+def test_jscpd_hook_covers_every_stack() -> None:
+    types = set(_hooks()["jscpd"]["types_or"])
+    assert {"python", "shell"} | _TS_TYPES <= types
