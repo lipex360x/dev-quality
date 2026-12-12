@@ -1,6 +1,6 @@
 # dev-quality
 
-> Quality tooling for Python and Bash — enforced via pre-commit or on-demand via uvx.
+> Quality tooling for Python, Bash and TypeScript — enforced via pre-commit or on-demand via uvx.
 
 Central repository for code quality tooling across stacks. Houses custom checker scripts, pre-commit hook definitions, and bootstrap scripts. Single source of truth — no more copying tools across projects.
 
@@ -30,20 +30,22 @@ Central repository for code quality tooling across stacks. Houses custom checker
 
 ## Checkers
 
-### Shared — Python and Bash
+### Shared — Python, Bash and TypeScript
+
+The custom checkers also read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files. See [`stacks/typescript/README.md`](stacks/typescript/README.md) for the TypeScript rules.
 
 | Hook | What it validates |
 |---|---|
 | `check-abbrev` | Banned abbreviations (`buf`, `cfg`, `ref`, `tmp`, etc.) |
-| `check-comments` | Inline and block comments (except shebangs, `# shellcheck`, `# noqa`, `# type: ignore`, PEP 723 blocks) |
+| `check-comments` | Inline and block comments (except shebangs, `# shellcheck`, `# noqa`, `# type: ignore`, PEP 723 blocks, and TypeScript directives such as `/// <reference />`, `// @ts-check` and `// eslint-disable-next-line`) |
 | `check-repeated` | Same value-derivation assignment (`name = pure_expr`) repeated more than `max_line_repetitions` times in a file (e.g., `gitignore = project / ".gitignore"` × 3). Skips function calls, subscripts, container literals, annotated assignments, and primitive literal RHS (`flag = False`, `count = 0`) to keep noise low |
 | `check-size` | Files over 800 lines or functions over 80 lines |
+| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Use per-file config (`pyproject.toml`, `eslint.config`) instead |
 
 ### Python
 
 | Hook | What it validates |
 |---|---|
-| `check-noqa` | Inline `# noqa` and `# nosec` annotations — use `per-file-ignores` in `pyproject.toml` instead |
 | `ruff check` | Linting: imports, style, bugs, McCabe complexity, security; PLR2004 suppressed in test files |
 | `ruff format` | Code formatting |
 | `mypy` | Static type checking in strict mode |
@@ -62,6 +64,18 @@ Central repository for code quality tooling across stacks. Houses custom checker
 | `check-bash-logs` | Every `.sh` outside `hooks/`, `tests/` and `lib/` must call `log::init_script` |
 | `shellcheck` | Bugs and bad practices in shell scripts |
 
+### TypeScript
+
+These tools run from `node_modules/.bin/` of the target project. dev-quality does not install them: a missing binary shows `SKIP   not installed` in the summary.
+
+| Hook | What it validates |
+|---|---|
+| `tsc` | Type checking (`tsc --noEmit`), when `tsconfig.json` exists |
+| `eslint` | Linting with the project's own `eslint.config` |
+| `prettier` | Formatting (`prettier --check`) |
+| `knip` | Unused files, exports and dependencies |
+| `jscpd` | Duplicate code in Python, Bash and TypeScript in one pass. Replaces `check-duplicate` when the project has TypeScript files |
+
 ---
 
 ## Prerequisites
@@ -72,6 +86,9 @@ Central repository for code quality tooling across stacks. Houses custom checker
 
 > [!NOTE]
 > No system install of shellcheck is needed — `shellcheck-py` bundles the binary and is installed automatically.
+
+> [!NOTE]
+> TypeScript projects install `typescript`, `eslint`, `prettier`, `knip` and `jscpd` as devDependencies. The custom checkers do not need Node.
 
 ---
 
@@ -96,7 +113,7 @@ uvx --from git+https://github.com/lipex360x/dev-quality check-all --no-cache .
 `uvx` fetches the package into a temporary environment, runs the command, and discards it. Useful for auditing a project before setting up pre-commit, or in CI without prior setup.
 
 > [!NOTE]
-> No cache directories (`.mypy_cache/`, `.ruff_cache/`) are ever created in the target
+> No cache directories (`.mypy_cache/`, `.ruff_cache/`, `.eslintcache`) are ever created in the target
 > project. By default, caches go to the system temp directory (`/tmp/dev-quality/`).
 > Pass `--no-cache` to disable caching entirely.
 
@@ -155,7 +172,7 @@ winget install pre-commit
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.15.3
+    rev: v0.16.0
     hooks:
       - id: check-all
 ```
@@ -327,7 +344,9 @@ skip:
 
 ## check-all behavior
 
-- **`.gitignore` respected** — file collection uses `git ls-files` when the target is a git repository, so ignored files and directories are never checked. Falls back to recursive scan when outside a git repo.
+- **`.gitignore` respected** — file collection uses `git ls-files` when the target is a git repository, so ignored files and directories are never checked. Falls back to recursive scan when outside a git repo, skipping `node_modules/`, `.next/`, `dist/`, `build/` and `coverage/`.
+- **Stack detection** — the tools for each language run only when the project has files of that language (`.py`, `.sh`, `.ts`/`.tsx`/`.js`/`.jsx`/`.mjs`/`.cjs`). A mixed project gets every matching set. No config needed.
+- **Missing Node tools are visible** — a TypeScript tool not installed in `node_modules/.bin/` shows `SKIP   not installed` in the summary instead of passing silently.
 - **Progress as it runs** — each checker prints findings immediately; a `Scanning ...` message appears at start so the terminal is never silent.
 - **No side effects** — caches go to the system temp directory, never to the target project.
 - **Summary at the end** — per-checker status table followed by the running version, cache location, and management options:
@@ -411,7 +430,7 @@ Create a `.dev-quality.yaml` at the project root to customize `check-all` behavi
 
 | Key | Default | Description |
 |---|---|---|
-| `skip` | `[]` | Checkers to disable. Valid values: `check-abbrev`, `check-comments`, `check-noqa`, `check-repeated`, `check-size`, `check-complexity`, `check-bash-tests`, `check-bash-logs`, `ruff`, `mypy`, `vulture`, `bandit`, `pylint`, `check-duplicate`, `shellcheck`, `semgrep` |
+| `skip` | `[]` | Checkers to disable. Valid values: `check-abbrev`, `check-comments`, `check-noqa`, `check-repeated`, `check-size`, `check-complexity`, `check-bash-tests`, `check-bash-logs`, `ruff`, `mypy`, `vulture`, `bandit`, `pylint`, `check-duplicate`, `shellcheck`, `semgrep`, `tsc`, `eslint`, `prettier`, `knip`, `jscpd` |
 | `line_length` | `120` | Maximum line length passed to ruff |
 | `max_complexity` | `6` | Maximum cyclomatic complexity for Bash functions |
 | `max_file_lines` | `800` | Maximum number of lines per file |
@@ -420,7 +439,7 @@ Create a `.dev-quality.yaml` at the project root to customize `check-all` behavi
 | `python_version` | `"3.11"` | Python version passed to mypy |
 | `abbrev_min_length` | `2` | Flag identifiers with this many characters or fewer (set to `0` to use denylist only) |
 | `abbrev_allowlist` | `[]` | Extra identifiers to allow in addition to the built-in defaults |
-| `min_duplicate_lines` | `6` | Minimum lines of similarity to flag as duplicate (Python only, `check-duplicate`) |
+| `min_duplicate_lines` | `6` | Minimum lines of similarity to flag as duplicate (`check-duplicate`, or `jscpd` when the project has TypeScript files) |
 | `max_line_repetitions` | `2` | A non-trivial line may appear at most this many times in a single file (`check-repeated`) |
 | `min_line_length` | `20` | Lines shorter than this are ignored by `check-repeated` |
 
@@ -452,7 +471,7 @@ To use specific checkers instead of `check-all`:
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.15.3
+    rev: v0.16.0
     hooks:
       - id: check-abbrev
       - id: check-comments
@@ -461,11 +480,22 @@ repos:
       - id: check-complexity
       - id: check-bash-tests
       - id: check-bash-logs
+      - id: check-repeated
+      # TypeScript: run node_modules/.bin/<tool> of the project
+      - id: tsc
+      - id: eslint
+      - id: prettier
+      - id: knip
+      - id: jscpd
 ```
 
 > [!IMPORTANT]
 > Individual hooks do not include ruff, mypy, vulture, bandit, pylint, and shellcheck.
 > Use `check-all` to run the full suite.
+
+> [!NOTE]
+> The TypeScript hooks use `language: system`, so they run the versions, configs and plugins
+> installed in the project. Run `npm install` before `pre-commit run`.
 
 <div align="right"><a href="#dev-quality">↑ Back to top</a></div>
 
@@ -493,7 +523,7 @@ All checkers live in `stacks/python/checkers/`. Tests live in `tests/`. Coverage
 |---|---|
 | Python | in progress |
 | Bash | in progress |
-| TypeScript | planned |
+| TypeScript | in progress |
 
 ---
 

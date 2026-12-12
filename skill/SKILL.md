@@ -3,7 +3,8 @@ name: dev-quality
 description: >-
   Rules enforced by dev-quality checkers. Apply while writing code so it passes
   all checks on the first commit — no post-write refactor needed.
-  Language-specific rules: ./python.md (Python), ./bash.md (Bash).
+  Language-specific rules: ./python.md (Python), ./bash.md (Bash),
+  ./typescript.md (TypeScript and JavaScript).
 ---
 
 # dev-quality — coding rules
@@ -16,7 +17,7 @@ Run all checkers against a directory:
 |---|---|
 | `check-all .` | Run all checkers against the current directory |
 | `check-all /path/to/project` | Run against a specific path |
-| `check-all --no-cache .` | Run without ruff/mypy cache |
+| `check-all --no-cache .` | Run without ruff/mypy/eslint cache |
 | `check-all --clear-cache` | Delete the cache at `/tmp/dev-quality/` and exit |
 
 Individual file checkers (accept one or more file paths):
@@ -25,7 +26,7 @@ Individual file checkers (accept one or more file paths):
 |---|---|
 | `check-abbrev <files>` | Abbreviations in identifiers (denylist + short-name detection) |
 | `check-comments <files>` | Inline and block comments |
-| `check-noqa <files>` | Inline `# noqa` and `# nosec` annotations (Python only) |
+| `check-noqa <files>` | Inline suppressions: `# noqa` and `# nosec` (Python); `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description (TypeScript) |
 | `check-repeated <files>` | Same value-derivation assignment (`name = pure_expr`, no function calls, container literals, or primitive literals) repeated > `max_line_repetitions` times within a file |
 | `check-size <files>` | File and function line limits |
 | `check-complexity <files>` | Cyclomatic complexity of Bash functions |
@@ -154,7 +155,7 @@ Never use these as identifiers:
 - `id` — database/object identifier convention.
 - `ok` — a complete word, not an abbreviation.
 
-For language-specific allowlist additions, see `./python.md` or `./bash.md`.
+For language-specific allowlist additions, see `./python.md`, `./bash.md` or `./typescript.md`.
 
 ### Loop variables
 
@@ -181,7 +182,7 @@ No comments in source files. The only universal exception:
 |---------|---------|
 | Shebang | `#!/usr/bin/env bash` |
 
-For language-specific comment exceptions, see `./python.md` or `./bash.md`.
+For language-specific comment exceptions, see `./python.md`, `./bash.md` or `./typescript.md`.
 
 If you feel like writing a comment, rename the variable or extract a function instead.
 
@@ -281,4 +282,4 @@ Before reporting a task as done:
 3. No function exceeds the active `max_func_lines` limit.
 4. No file exceeds the active limit (`max_file_lines` for production, `max_test_file_lines` for test files).
 
-For language-specific self-audit items, see `./python.md` or `./bash.md`.
+For language-specific self-audit items, see `./python.md`, `./bash.md` or `./typescript.md`.
