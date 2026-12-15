@@ -93,7 +93,8 @@ or JavaScript files, it runs `oxlint`, `oxfmt`, `knip` and `jscpd`. `jscpd` repl
 `check-duplicate`, which is Python only. A project without TypeScript files behaves
 exactly as before.
 
-A tool that is not installed in `node_modules/.bin/` is not run. The summary shows it,
+A tool that is not installed in `node_modules/.bin/` is not run (for `oxlint` and
+`oxfmt`, `check-all` first tries `vp`, see step 1). The summary shows it,
 so a project without installed dependencies does not look clean:
 
 ```

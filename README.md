@@ -378,7 +378,7 @@ skip:
 
 - **`.gitignore` respected** — file collection uses `git ls-files` when the target is a git repository, so ignored files and directories are never checked. The list is the same in a commit hook and in the terminal, also in a linked git worktree. Falls back to recursive scan when outside a git repo, skipping `node_modules/`, `.next/`, `dist/`, `build/` and `coverage/`.
 - **Stack detection** — the tools for each language run only when the project has files of that language (`.py`, `.sh`, `.ts`/`.tsx`/`.js`/`.jsx`/`.mjs`/`.cjs`). A mixed project gets every matching set. No config needed.
-- **Missing Node tools are visible** — a TypeScript tool not installed in `node_modules/.bin/` shows `SKIP   not installed` in the summary instead of passing silently. pre-commit hides the output of a hook that passes, so TypeScript projects should set `require_node_tools: true`: the row then shows `FAIL   not installed` and the exit code is 1.
+- **Missing Node tools are visible** — a TypeScript tool not installed in `node_modules/.bin/` (for `oxlint` and `oxfmt`: and no `vp` of Vite+ there) shows `SKIP   not installed` in the summary instead of passing silently. pre-commit hides the output of a hook that passes, so TypeScript projects should set `require_node_tools: true`: the row then shows `FAIL   not installed` and the exit code is 1.
 - **Progress as it runs** — each checker prints findings immediately; a `Scanning ...` message appears at start so the terminal is never silent.
 - **No side effects** — caches go to the system temp directory, never to the target project.
 - **Node tools show no count**: a failing `oxlint`, `oxfmt`, `knip` or `jscpd` shows `FAIL` with no number. Read its output above the summary for the details. The total adds only the numbers shown in the failing rows.
@@ -474,7 +474,7 @@ Create a `.dev-quality.yaml` at the project root to customize `check-all` behavi
 | `abbrev_min_length` | `2` | Flag identifiers with this many characters or fewer (set to `0` to use denylist only) |
 | `abbrev_allowlist` | `[]` | Extra identifiers to allow in addition to the built-in defaults |
 | `min_duplicate_lines` | `6` | Minimum lines of similarity to flag as duplicate (`check-duplicate`, or `jscpd` when the project has TypeScript files) |
-| `require_node_tools` | `false` | Fail when `oxlint`, `oxfmt`, `knip` or `jscpd` is not installed in `node_modules/.bin/`. Recommended: `true` for TypeScript projects. Tools listed in `skip` are not required. No effect in a project without TypeScript or JavaScript files |
+| `require_node_tools` | `false` | Fail when `oxlint`, `oxfmt`, `knip` or `jscpd` is not installed in `node_modules/.bin/`. In a Vite+ project, `vp` counts for `oxlint` and `oxfmt`. Recommended: `true` for TypeScript projects. Tools listed in `skip` are not required. No effect in a project without TypeScript or JavaScript files |
 | `max_line_repetitions` | `2` | A non-trivial line may appear at most this many times in a single file (`check-repeated`) |
 | `min_line_length` | `20` | Lines shorter than this are ignored by `check-repeated` |
 
