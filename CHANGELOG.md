@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.6] - 2026-12-15
+
+### Fixed
+- `oxlint` and `oxfmt` hooks: a project that gets these tools from Vite+ (`vite-plus`) can use them (#29). They follow the same rule as `check-all` since v0.17.5. When `node_modules/.bin/oxlint` exists, the `oxlint` hook runs it, else it runs `node_modules/.bin/vp lint` with the same arguments and files. The `oxfmt` hook runs `node_modules/.bin/oxfmt --check`, else `node_modules/.bin/vp fmt --check`. When neither exists, the hook fails with a message that names both paths. Before, both hooks failed with ``Executable `node_modules/.bin/oxlint` not found``. The two hooks now use `language: script` and a small script shipped with the hooks. `knip` and `jscpd` do not change.
+
+---
+
 ## [v0.17.5] - 2026-12-15
 
 ### Fixed

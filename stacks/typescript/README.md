@@ -44,7 +44,7 @@ A Vite+ project (`vite-plus`) already gets `oxlint` and `oxfmt` from `vite-plus`
 pnpm does not link them into `node_modules/.bin/`. When `node_modules/.bin/oxlint` or
 `node_modules/.bin/oxfmt` is missing and `node_modules/.bin/vp` exists, `check-all`
 runs `vp lint` or `vp fmt` with the same arguments. The summary still shows `oxlint`
-and `oxfmt`. The individual `oxlint` and `oxfmt` hooks do not do this: use `check-all`.
+and `oxfmt`. The individual `oxlint` and `oxfmt` hooks follow the same rule (see step 4).
 
 Create the configs:
 
@@ -132,7 +132,7 @@ include it. The output of the tool is printed above the summary.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.5
+    rev: v0.17.6
     hooks:
       - id: check-all
 ```
@@ -140,15 +140,19 @@ repos:
 Set `require_node_tools: true` (see step 3), so that the hook blocks the commit when
 `node_modules/` does not exist. The hook runs only when the commit has source files.
 
-Or pick individual hooks. The Node hooks use `language: system` and run
-`node_modules/.bin/<tool>`, so they use the project's own versions and configs.
+Or pick individual hooks. The Node hooks run `node_modules/.bin/<tool>`, so they use
+the project's own versions and configs. The `oxlint` and `oxfmt` hooks follow the same
+rule as `check-all`: they run `node_modules/.bin/oxlint` or `node_modules/.bin/oxfmt`
+when it exists, else `node_modules/.bin/vp lint` or `node_modules/.bin/vp fmt --check`
+with the same arguments. When neither exists, the hook fails with a message that names
+both paths.
 Run `npm install` before `pre-commit run`. The Node hooks need the Node project at the
 repository root. When it is in a subfolder, see step 5.
 
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.5
+    rev: v0.17.6
     hooks:
       - id: check-abbrev
       - id: check-comments
@@ -210,7 +214,7 @@ folder name, it does not find the Node tools in `web/`.
    ```yaml
    repos:
      - repo: https://github.com/lipex360x/dev-quality
-       rev: v0.17.5
+       rev: v0.17.6
        hooks:
          - id: check-all
            args: [web]
@@ -233,7 +237,9 @@ Limits of this setup:
   `exclude: ^web/`.
 - The individual hooks `oxlint`, `oxfmt`, `knip` and `jscpd` do not work. They run
   `node_modules/.bin/<tool>` from the repository root and fail with
-  ``Executable `node_modules/.bin/oxlint` not found``. Use `check-all` with `args`.
+  ``Executable `node_modules/.bin/knip` not found``, or for `oxlint` and `oxfmt` with
+  a message that names `node_modules/.bin/<tool>` and `node_modules/.bin/vp`. Use
+  `check-all` with `args`.
 
 ### 6. Skip tools
 

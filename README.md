@@ -516,7 +516,7 @@ repos:
       - id: check-bash-tests
       - id: check-bash-logs
       - id: check-repeated
-      # TypeScript: run node_modules/.bin/<tool> of the project
+      # TypeScript: run node_modules/.bin/<tool> of the project (vp for oxlint and oxfmt in Vite+)
       - id: oxlint
       - id: oxfmt
       - id: knip
@@ -528,8 +528,9 @@ repos:
 > Use `check-all` to run the full suite.
 
 > [!NOTE]
-> The TypeScript hooks use `language: system`, so they run the versions and configs
-> installed in the project. Run `npm install` before `pre-commit run`.
+> The TypeScript hooks run the versions and configs installed in the project.
+> Run `npm install` before `pre-commit run`. The `oxlint` and `oxfmt` hooks follow the
+> same rule as `check-all`: in a Vite+ project they run `vp lint` and `vp fmt --check`.
 > They need the Node project at the repository root. When it is in a subfolder, use
 > [`check-all` with `args`](stacks/typescript/README.md#5-node-project-in-a-subfolder).
 

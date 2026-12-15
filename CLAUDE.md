@@ -28,6 +28,7 @@ stacks/
     README.md
   typescript/
     README.md
+    hooks/          ← script that the oxlint and oxfmt hooks run (direct binary, else vp)
 shared/
   abbrev-rules.yaml ← cross-stack banned abbreviations
 skill/              ← skill files that `install-skill` copies: SKILL.md (Core) and one file per language

@@ -30,7 +30,7 @@ Quality pipeline for Bash scripts.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.5
+    rev: v0.17.6
     hooks:
       - id: check-all
 ```
