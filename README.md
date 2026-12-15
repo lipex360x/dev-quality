@@ -40,7 +40,7 @@ The custom checkers also read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` fi
 | `check-comments` | Inline and block comments (except shebangs in Bash and TypeScript, `# shellcheck`, `# noqa`, `# type: ignore`, `# pyright:`, PEP 723 blocks, and TypeScript directives such as `/// <reference />`, `// @ts-check` and `// oxlint-disable-next-line`) |
 | `check-repeated` | Same value-derivation assignment (`name = pure_expr`) repeated more than `max_line_repetitions` times in a file (e.g., `gitignore = project / ".gitignore"` × 3). Skips function calls, subscripts, container literals, annotated assignments, and primitive literal RHS (`flag = False`, `count = 0`) to keep noise low |
 | `check-size` | Files over 800 lines (test files: 1500) or functions over 100 lines. When `check-size` runs on its own, the function limit is 80 |
-| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Use `.oxlintrc.json` for exceptions in TypeScript. In Python, `check-all` does not read `per-file-ignores` from `pyproject.toml` yet ([#6](https://github.com/lipex360x/dev-quality/issues/6)) |
+| `check-noqa` | Inline suppressions: `# noqa` and `# nosec` in Python; `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description in TypeScript. Other files, such as `.sh`, are not checked. Use `.oxlintrc.json` for exceptions in TypeScript. In Python, `check-all` does not read `per-file-ignores` from `pyproject.toml` yet ([#6](https://github.com/lipex360x/dev-quality/issues/6)) |
 
 ### Python
 
@@ -382,6 +382,7 @@ skip:
 - **Progress as it runs** — each checker prints findings immediately; a `Scanning ...` message appears at start so the terminal is never silent.
 - **No side effects** — caches go to the system temp directory, never to the target project.
 - **Node tools show no count**: a failing `oxlint`, `oxfmt`, `knip` or `jscpd` shows `FAIL` with no number. Read its output above the summary for the details. The total adds only the numbers shown in the failing rows.
+- **A crash is not a count**: a checker that stops with a Python traceback shows `FAIL   crashed`, not a number of issues. The traceback is printed above the summary, and the total does not count it.
 - **Summary at the end** — per-checker status table followed by the running version, cache location, and management options:
 
 ```

@@ -30,13 +30,15 @@ def check_file(path: Path) -> list[str]:
         return []
     if is_typescript(path):
         return _check_typescript(path, source)
-    return _check_python(path, source)
+    if path.suffix == ".py":
+        return _check_python(path, source)
+    return []
 
 
 def _check_python(path: Path, source: str) -> list[str]:
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
-    except tokenize.TokenError:
+    except (tokenize.TokenError, SyntaxError):
         return []
     findings: list[str] = []
     for token_type, token_string, token_start, _, _ in tokens:

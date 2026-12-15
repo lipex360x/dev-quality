@@ -137,3 +137,47 @@ def test_tokenize_error_returns_empty(tmp_path: Path) -> None:
 def test_tokenize_error_on_multiline_string_returns_empty(tmp_path: Path) -> None:
     path = write_py(tmp_path, '"""unterminated')
     assert check_file(path) == []
+
+
+def test_python_with_broken_indentation_returns_empty(tmp_path: Path) -> None:
+    path = write_py(tmp_path, "if True:\n        x = 1\n    y = 2  # noqa\n")
+    assert check_file(path) == []
+
+
+BASH_CASE_IN_FUNCTION = """#!/usr/bin/env bash
+
+show_help_when_asked() {
+  local argument
+  for argument in "$@"; do
+    case "$argument" in
+      -h | --help) echo help; exit 0 ;;
+    esac
+  done
+}
+"""
+
+
+def test_bash_case_inside_function_returns_empty(tmp_path: Path) -> None:
+    path = tmp_path / "tool.sh"
+    path.write_text(BASH_CASE_IN_FUNCTION, encoding="utf-8")
+    assert check_file(path) == []
+
+
+def test_bash_file_is_not_read_as_python(tmp_path: Path) -> None:
+    path = tmp_path / "tool.sh"
+    path.write_text("echo done  # noqa\n", encoding="utf-8")
+    assert check_file(path) == []
+
+
+def test_main_exits_0_on_bash_case_inside_function(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "tool.sh"
+    path.write_text(BASH_CASE_IN_FUNCTION, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["check-noqa", str(path)])
+    with pytest.raises(SystemExit) as raised:
+        main()
+    assert raised.value.code == 0
+    assert capsys.readouterr().out == ""

@@ -125,7 +125,7 @@ include it. The output of the tool is printed above the summary.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.3
+    rev: v0.17.4
     hooks:
       - id: check-all
 ```
@@ -141,7 +141,7 @@ repository root. When it is in a subfolder, see step 5.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.3
+    rev: v0.17.4
     hooks:
       - id: check-abbrev
       - id: check-comments
@@ -203,7 +203,7 @@ folder name, it does not find the Node tools in `web/`.
    ```yaml
    repos:
      - repo: https://github.com/lipex360x/dev-quality
-       rev: v0.17.3
+       rev: v0.17.4
        hooks:
          - id: check-all
            args: [web]

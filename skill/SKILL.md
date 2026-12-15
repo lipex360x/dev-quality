@@ -20,13 +20,15 @@ Run all checkers against a directory:
 | `check-all --no-cache .` | Run without ruff/mypy cache |
 | `check-all --clear-cache` | Delete the cache (`dev-quality/` in the system temp directory) and exit |
 
+A checker that crashes shows `FAIL   crashed` in the summary, with its traceback above. This is a bug of the checker, not a problem in the code: report it, and do not change the code to make it pass.
+
 Individual file checkers (accept one or more file paths):
 
 | Command | What it checks |
 |---|---|
 | `check-abbrev <files>` | Abbreviations in identifiers (denylist + short-name detection) |
 | `check-comments <files>` | Inline and block comments |
-| `check-noqa <files>` | Inline suppressions: `# noqa` and `# nosec` (Python); `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description (TypeScript) |
+| `check-noqa <files>` | Inline suppressions: `# noqa` and `# nosec` (Python); `oxlint-disable*`, `eslint-disable*`, `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` without a description (TypeScript). Other files are not checked |
 | `check-repeated <files>` | Same value-derivation assignment (`name = pure_expr`, no function calls, container literals, or primitive literals) repeated > `max_line_repetitions` times within a file |
 | `check-size <files>` | File and function line limits. Run on its own, it uses a function limit of 80 lines and does not read `.dev-quality.yaml` |
 | `check-complexity <files>` | Cyclomatic complexity of Bash functions |
