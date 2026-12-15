@@ -16,6 +16,7 @@ _SKIP_DIRS = frozenset(["__pycache__", ".venv", ".git", "node_modules", ".next",
 _TEST_DIRS = frozenset(["tests", "test", "__tests__"])
 _MIN_DUPLICATE_FILES = 2
 _NOT_INSTALLED = "not installed"
+_VITE_PLUS_SUBCOMMANDS = {"oxlint": "lint", "oxfmt": "fmt"}
 _CRASHED = "crashed"
 _TRACEBACK_HEADER = "Traceback (most recent call last):"
 _GIT_LOCATION_VARIABLES = frozenset(["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"])
@@ -357,6 +358,16 @@ def _node_binary(root: Path, tool: str) -> Path | None:
     return binary if binary.exists() else None
 
 
+def _node_command(root: Path, tool: str) -> list[str] | None:
+    binary = _node_binary(root, tool)
+    if binary is not None:
+        return [str(binary)]
+    vite_plus = _node_binary(root, "vp")
+    if vite_plus is None or tool not in _VITE_PLUS_SUBCOMMANDS:
+        return None
+    return [str(vite_plus), _VITE_PLUS_SUBCOMMANDS[tool]]
+
+
 def _run_node_tool(
     tool: str,
     arguments: list[str],
@@ -364,11 +375,11 @@ def _run_node_tool(
     required: bool,
     results: Results,
 ) -> bool:
-    binary = _node_binary(root, tool)
-    if binary is None:
+    command = _node_command(root, tool)
+    if command is None:
         results[tool] = (not required, _NOT_INSTALLED)
         return not required
-    code, output = _run([str(binary), *arguments], cwd=root)
+    code, output = _run([*command, *arguments], cwd=root)
     passed = code == 0
     if not passed:
         _print_findings(output.splitlines())
