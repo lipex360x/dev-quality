@@ -40,6 +40,12 @@ npm install --save-dev oxlint oxlint-tsgolint oxfmt knip jscpd
 `--type-aware --type-check`. With `tsconfig.json` and without `oxlint-tsgolint`,
 `oxlint` fails with `Failed to find type-aware linter executable`.
 
+A Vite+ project (`vite-plus`) already gets `oxlint` and `oxfmt` from `vite-plus`, but
+pnpm does not link them into `node_modules/.bin/`. When `node_modules/.bin/oxlint` or
+`node_modules/.bin/oxfmt` is missing and `node_modules/.bin/vp` exists, `check-all`
+runs `vp lint` or `vp fmt` with the same arguments. The summary still shows `oxlint`
+and `oxfmt`. The individual `oxlint` and `oxfmt` hooks do not do this: use `check-all`.
+
 Create the configs:
 
 ```bash
@@ -125,7 +131,7 @@ include it. The output of the tool is printed above the summary.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.4
+    rev: v0.17.5
     hooks:
       - id: check-all
 ```
@@ -141,7 +147,7 @@ repository root. When it is in a subfolder, see step 5.
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.4
+    rev: v0.17.5
     hooks:
       - id: check-abbrev
       - id: check-comments
@@ -203,7 +209,7 @@ folder name, it does not find the Node tools in `web/`.
    ```yaml
    repos:
      - repo: https://github.com/lipex360x/dev-quality
-       rev: v0.17.4
+       rev: v0.17.5
        hooks:
          - id: check-all
            args: [web]

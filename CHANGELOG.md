@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.5] - 2026-12-15
+
+### Fixed
+- `check-all`: a project that gets `oxlint` and `oxfmt` from Vite+ (`vite-plus`) runs them, instead of showing `SKIP   not installed` (#27). pnpm links only the binaries of direct dependencies into `node_modules/.bin/`, so `oxlint` and `oxfmt` are not there. When `node_modules/.bin/oxlint` is missing and `node_modules/.bin/vp` exists, `check-all` runs `vp lint` with the same arguments. In the same way, `vp fmt --check` replaces `oxfmt --check`. The summary keeps the names `oxlint` and `oxfmt`. A project with `oxlint` or `oxfmt` in `node_modules/.bin/` still runs them directly. `knip` and `jscpd` do not change.
+
+---
+
 ## [v0.17.4] - 2026-12-15
 
 ### Fixed

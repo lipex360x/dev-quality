@@ -15,6 +15,8 @@ When the project has TypeScript or JavaScript files, `check-all` runs these tool
 | `knip` | Unused files, exports and dependencies |
 | `jscpd` | Duplicate code in Python, Bash, TypeScript and JavaScript (replaces `check-duplicate`) |
 
+In a Vite+ project, `oxlint` and `oxfmt` are not in `node_modules/.bin/`: `check-all` runs `vp lint` and `vp fmt --check` with the same arguments, and the summary still says `oxlint` and `oxfmt`.
+
 A tool missing from `node_modules/.bin/` shows `SKIP   not installed` in the summary. Install the project dependencies before trusting a clean result.
 
 Set `require_node_tools: true` in `.dev-quality.yaml` of every TypeScript project. A missing tool then shows `FAIL   not installed` and the exit code is 1. When this happens, install the project dependencies. Do not remove the key and do not add the tool to `skip` to make the run pass.

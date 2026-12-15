@@ -66,7 +66,7 @@ The custom checkers also read `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` fi
 
 ### TypeScript
 
-These tools run from `node_modules/.bin/` of the target project. dev-quality does not install them: a missing binary shows `SKIP   not installed` in the summary. Set `require_node_tools: true` in `.dev-quality.yaml` to make it a failure.
+These tools run from `node_modules/.bin/` of the target project. dev-quality does not install them: a missing binary shows `SKIP   not installed` in the summary. In a Vite+ project, where `oxlint` and `oxfmt` come with `vite-plus` and are not in `node_modules/.bin/`, `check-all` runs `vp lint` and `vp fmt` instead, with the same arguments. Set `require_node_tools: true` in `.dev-quality.yaml` to make it a failure.
 
 | Hook | What it validates |
 |---|---|
