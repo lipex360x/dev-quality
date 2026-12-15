@@ -8,7 +8,7 @@ import yaml
 
 _HOOKS_FILE = Path(__file__).parent.parent / ".pre-commit-hooks.yaml"
 _TS_TYPES = {"ts", "tsx", "javascript", "jsx"}
-_NODE_TOOLS = ("oxlint", "oxfmt", "knip", "jscpd")
+_OXC_SCRIPT = "stacks/typescript/hooks/run-oxc-tool.sh"
 
 
 def _hooks() -> dict[str, dict[str, Any]]:
@@ -26,7 +26,7 @@ def test_check_noqa_accepts_python_and_typescript() -> None:
     assert {"python"} | _TS_TYPES <= types
 
 
-@pytest.mark.parametrize("tool", _NODE_TOOLS)
+@pytest.mark.parametrize("tool", ["knip", "jscpd"])
 def test_node_hook_runs_project_binary(tool: str) -> None:
     hook = _hooks()[tool]
     assert hook["language"] == "system"
@@ -39,7 +39,11 @@ def test_project_wide_node_hooks_do_not_receive_filenames(tool: str) -> None:
 
 
 def test_oxlint_hook_checks_types() -> None:
-    assert _hooks()["oxlint"]["entry"] == "node_modules/.bin/oxlint --type-aware --type-check"
+    assert _hooks()["oxlint"]["entry"] == f"{_OXC_SCRIPT} oxlint lint --type-aware --type-check"
+
+
+def test_oxfmt_hook_checks_format() -> None:
+    assert _hooks()["oxfmt"]["entry"] == f"{_OXC_SCRIPT} oxfmt fmt --check"
 
 
 @pytest.mark.parametrize("removed", ["tsc", "eslint", "prettier"])

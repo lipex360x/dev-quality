@@ -66,16 +66,16 @@
 
 - id: oxlint
   name: Oxlint
-  description: Runs oxlint with type-aware rules and TypeScript type checking from the project's node_modules
-  entry: node_modules/.bin/oxlint --type-aware --type-check
-  language: system
+  description: Runs oxlint with type-aware rules and TypeScript type checking from the project's node_modules, or vp lint in a Vite+ project
+  entry: stacks/typescript/hooks/run-oxc-tool.sh oxlint lint --type-aware --type-check
+  language: script
   types_or: [ts, tsx, javascript, jsx]
 
 - id: oxfmt
   name: Oxfmt check
-  description: Runs oxfmt --check on the whole project from the project's node_modules
-  entry: node_modules/.bin/oxfmt --check
-  language: system
+  description: Runs oxfmt --check on the whole project from the project's node_modules, or vp fmt --check in a Vite+ project
+  entry: stacks/typescript/hooks/run-oxc-tool.sh oxfmt fmt --check
+  language: script
   pass_filenames: false
   types_or: [ts, tsx, javascript, jsx]
 
