@@ -16,6 +16,8 @@ _SKIP_DIRS = frozenset(["__pycache__", ".venv", ".git", "node_modules", ".next",
 _TEST_DIRS = frozenset(["tests", "test", "__tests__"])
 _MIN_DUPLICATE_FILES = 2
 _NOT_INSTALLED = "not installed"
+_CRASHED = "crashed"
+_TRACEBACK_HEADER = "Traceback (most recent call last):"
 _GIT_LOCATION_VARIABLES = frozenset(["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"])
 
 Results = dict[str, tuple[bool, int | str | None]]
@@ -142,6 +144,12 @@ def _run_on_dir(
     return code == 0
 
 
+def _outcome(ok: bool, findings: list[str]) -> tuple[bool, int | str | None]:
+    if any(finding.startswith(_TRACEBACK_HEADER) for finding in findings):
+        return False, _CRASHED
+    return ok, len(findings)
+
+
 def _print_findings(findings: list[str]) -> None:
     for finding in findings:
         print(finding)
@@ -199,7 +207,7 @@ def _run_custom_file_checkers(
         findings: list[str] = []
         ok = _run_on_files([checker], all_files, findings, checker_envs.get(checker))
         _print_findings(findings)
-        results[checker] = (ok, len(findings))
+        results[checker] = _outcome(ok, findings)
         passed &= ok
     return passed
 
@@ -216,7 +224,7 @@ def _run_custom_dir_checkers(
         findings: list[str] = []
         ok = _run_on_dir([checker], root, findings)
         _print_findings(findings)
-        results[checker] = (ok, len(findings))
+        results[checker] = _outcome(ok, findings)
         passed &= ok
     return passed
 
@@ -254,7 +262,7 @@ def _run_ruff(
         findings,
     )
     _print_findings(findings)
-    results["ruff check"] = (ok, len(findings))
+    results["ruff check"] = _outcome(ok, findings)
     passed &= ok
     findings = []
     ok = _run_on_files(
@@ -263,7 +271,7 @@ def _run_ruff(
         findings,
     )
     _print_findings(findings)
-    results["ruff format"] = (ok, len(findings))
+    results["ruff format"] = _outcome(ok, findings)
     passed &= ok
     return passed
 
@@ -295,28 +303,28 @@ def _run_py_checkers(
             findings,
         )
         _print_findings(findings)
-        results["mypy"] = (ok, len(findings))
+        results["mypy"] = _outcome(ok, findings)
         passed &= ok
 
     if "vulture" not in skip:
         findings = []
         ok = _run_on_files(["vulture", "--min-confidence", "80"], py_files, findings)
         _print_findings(findings)
-        results["vulture"] = (ok, len(findings))
+        results["vulture"] = _outcome(ok, findings)
         passed &= ok
 
     if "bandit" not in skip:
         findings = []
         ok = _run_on_files(["bandit", "-s", "B101,B404,B603,B607"], py_files, findings)
         _print_findings(findings)
-        results["bandit"] = (ok, len(findings))
+        results["bandit"] = _outcome(ok, findings)
         passed &= ok
 
     if "pylint" not in skip:
         findings = []
         ok = _run_on_files(["pylint", "--disable=all", "--enable=C0103"], py_files, findings)
         _print_findings(findings)
-        results["pylint"] = (ok, len(findings))
+        results["pylint"] = _outcome(ok, findings)
         passed &= ok
 
     return passed
@@ -340,7 +348,7 @@ def _run_check_duplicate(
         findings,
     )
     _print_findings(findings)
-    results["check-duplicate"] = (ok, len(findings))
+    results["check-duplicate"] = _outcome(ok, findings)
     return ok
 
 
@@ -412,7 +420,7 @@ def _run_sh_checkers(
         findings: list[str] = []
         ok = _run_on_files(["shellcheck"], sh_files, findings)
         _print_findings(findings)
-        results["shellcheck"] = (ok, len(findings))
+        results["shellcheck"] = _outcome(ok, findings)
         return ok
     return True
 
@@ -427,7 +435,7 @@ def _run_semgrep(
         findings: list[str] = []
         ok = _run_on_dir(["semgrep", "--config", str(semgrep_conf), "--error"], root, findings)
         _print_findings(findings)
-        results["semgrep"] = (ok, len(findings))
+        results["semgrep"] = _outcome(ok, findings)
         return ok
     return True
 

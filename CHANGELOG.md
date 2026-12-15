@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [v0.17.4] - 2026-12-15
+
+### Fixed
+- `check-noqa`: Bash files no longer crash the checker (#25). It now reads only `.py` files as Python and TypeScript or JavaScript files as TypeScript. Any other file, `.sh` included, gives no finding. Before, every other file was read as Python, and a `case` inside a Bash function raised an `IndentationError`. A `.py` file that Python cannot read (a `SyntaxError`, such as a broken indentation) now gives no finding and no crash.
+- `check-all`: a checker that crashes shows `FAIL   crashed` in the summary (#25). Before, each line of the traceback was counted as an issue, for example `FAIL   20 issues`. The traceback is still printed above the summary, and the total of the summary does not count it.
+
+---
+
 ## [v0.17.3] - 2026-12-12
 
 ### Fixed

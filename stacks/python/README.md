@@ -125,7 +125,7 @@ Add to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.3
+    rev: v0.17.4
     hooks:
       - id: check-all
 ```
