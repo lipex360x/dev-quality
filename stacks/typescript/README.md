@@ -166,8 +166,9 @@ repos:
 ```
 
 The `oxlint` hook always runs with `--type-aware --type-check`, so it needs
-`tsconfig.json` and `oxlint-tsgolint`. A JavaScript-only project uses `check-all`
-instead.
+`tsconfig.json` and `oxlint-tsgolint`. In a Vite+ project, `vp lint` brings its own
+type-aware linter, so `oxlint-tsgolint` is not needed there. A JavaScript-only project
+uses `check-all` instead.
 
 > [!NOTE]
 > If the first run fails with `Package 'dev-quality' requires a different Python`, set
