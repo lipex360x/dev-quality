@@ -4,7 +4,7 @@
 
 Central repository for code quality tooling across stacks. Houses custom checker scripts, pre-commit hook definitions, and a skill for AI assistants. Single source of truth: no more copying tools across projects.
 
-[![Version](https://img.shields.io/badge/version-v0.17.4-blue)](https://github.com/lipex360x/dev-quality/releases)
+[![Version](https://img.shields.io/badge/version-v0.17.5-blue)](https://github.com/lipex360x/dev-quality/releases)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://pre-commit.com)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python)](https://www.python.org)
 
@@ -171,7 +171,7 @@ winget install pre-commit
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.4
+    rev: v0.17.5
     hooks:
       - id: check-all
 ```
@@ -204,7 +204,7 @@ pre-commit runs every hook from the repository root. When the Node project is in
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.4
+    rev: v0.17.5
     hooks:
       - id: check-all
         args: [web]
@@ -506,7 +506,7 @@ To use specific checkers instead of `check-all`:
 ```yaml
 repos:
   - repo: https://github.com/lipex360x/dev-quality
-    rev: v0.17.4
+    rev: v0.17.5
     hooks:
       - id: check-abbrev
       - id: check-comments
